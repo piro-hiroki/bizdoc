@@ -6,6 +6,8 @@ const common = {
   id: z.string().regex(/^[A-Za-z][\w-]*$/).optional().describe('ほかの要素から below で参照する名前'),
   below: z.string().optional().describe('この id の要素の下端を y の基準にする'),
   when: z.string().optional().describe('このデータ項目が空なら置かない（例: bank）'),
+  every_page: z.boolean().optional().describe('すべてのページに置く（色帯・フッター・ページ番号など）。below とは併用できない'),
+  multipage_only: z.boolean().optional().describe('2ページ以上になったときだけ置く（ページ番号など）'),
 };
 const align = z.enum(['left', 'center', 'right']);
 
@@ -13,7 +15,7 @@ const text = z.object({
   type: z.literal('text'),
   ...common,
   at: point,
-  value: z.string().describe('{{path}} / {{path | yen|num|date}} を差し込める'),
+  value: z.string().describe('{{path}} / {{path | yen|num|date}} を差し込める。{{page}} と {{pages}} はページ番号と総ページ数'),
   size: z.number().optional().describe('pt'),
   weight: z.enum(['regular', 'bold']).optional(),
   color: color.optional(),
@@ -69,6 +71,7 @@ const table = z.object({
   header_fill: color.optional(),
   header_color: color.optional().describe('見出しの文字色'),
   inset: z.tuple([z.number(), z.number()]).optional().describe('セルの余白 [左右, 上下] mm'),
+  flow: z.boolean().optional().describe('行が多いとき次のページへ続ける。この表に below でつながる要素は、表の最後に付いて動く。1つの配置に1つまで'),
   bold_last: z.boolean().optional().describe('最後の行を太字にする（合計行など）'),
 });
 
@@ -80,6 +83,7 @@ export const layoutSchema = z.object({
   orientation: z.enum(['portrait', 'landscape']).default('portrait'),
   font: z.union([z.string(), z.array(z.string())]).optional(),
   size: z.number().default(10),
+  flow_margin: z.tuple([z.number(), z.number()]).default([20, 20]).describe('flow の表が使う範囲 [続きのページの上端, 下端からの余白] mm'),
   elements: z.array(element),
 });
 export type Layout = z.infer<typeof layoutSchema>;

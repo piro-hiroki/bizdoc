@@ -19,6 +19,8 @@ export type Result = {
   /** 各要素が実際に占めた位置と大きさ（mm） */
   boxes?: Box[];
   pdf?: Buffer;
+  /** 全ページを縦に並べた SVG（PNG にするときの元） */
+  svg?: string;
 };
 export type Options = { as?: string; layout?: string; grid?: boolean; kindsDir?: string };
 
@@ -84,5 +86,5 @@ export async function run(file: string, opts: Options = {}): Promise<Result> {
 
   const boxes: Box[] = (compiler.query(doc, { selector: '<bizdoc-box>' }) as any[]).map((m) => m.value);
   issues.push(...checkBoxes(boxes, composed.page!));
-  return { ok: true, kind, issues, pages: doc.numOfPages, boxes, pdf: compiler.pdf(doc) };
+  return { ok: true, kind, issues, pages: doc.numOfPages, boxes, pdf: compiler.pdf(doc), svg: compiler.plainSvg(doc) };
 }

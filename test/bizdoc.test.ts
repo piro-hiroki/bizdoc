@@ -76,3 +76,22 @@ test('値引きの行は合計から引かれる', async () => {
   const r = await run('examples/estimate.yaml');
   assert.equal(r.ok, true);
 });
+
+test('明細が多いと表が次のページへ続き、合計欄は最後のページに付く', async () => {
+  for (const layout of ['standard', 'classic', 'accent', 'minimal']) {
+    const r = await run('examples/invoice-multipage.yaml', { layout });
+    assert.equal(r.ok, true, layout);
+    assert.ok(r.pages! >= 2, `${layout}: ${r.pages} ページ`);
+    const summary = r.boxes!.find((b) => b.id === 'summary')!;
+    assert.equal(summary.page, r.pages, `${layout}: 合計欄のページ`);
+    assert.deepEqual(r.issues, [], layout);
+  }
+});
+
+test('プレビューはページごとの PNG になる', async () => {
+  const { renderPngs } = await import('../src/png.ts');
+  const r = await run('examples/invoice-multipage.yaml');
+  const pngs = renderPngs(r.svg!, r.pages!, 400);
+  assert.equal(pngs.length, r.pages);
+  assert.ok(pngs.every((p) => p.subarray(1, 4).toString() === 'PNG'));
+});

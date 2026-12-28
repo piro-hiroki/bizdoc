@@ -2,6 +2,7 @@
 page: A4
 font: [Hiragino Mincho ProN, Noto Serif JP, Noto Serif CJK JP, Yu Mincho]
 size: 9.5
+flow_margin: [20, 22]
 elements:
   - { type: text, at: [105, 15], align: center, size: 22, weight: bold, value: "{{title}}" }
   - { type: line, from: [78, 26.5], to: [132, 26.5], stroke: 0.8 }
@@ -47,6 +48,7 @@ elements:
 
   - type: table
     id: items
+    flow: true
     at: [20, 96]
     width: 170
     source: lines
@@ -89,3 +91,6 @@ elements:
   - { type: text, id: bank, below: bank_label, at: [20, 1.5], size: 9, width: 90, value: "{{bank}}" }
   - { type: text, id: notes_label, below: bank, at: [20, 5], size: 9, weight: bold, when: notes, value: "【備考】" }
   - { type: text, id: notes, below: notes_label, at: [20, 1.5], size: 9, width: 90, value: "{{notes}}" }
+
+  # ページ番号（2ページ以上のときだけ）
+  - { type: text, at: [105, 285], align: center, size: 8, color: "#666666", every_page: true, multipage_only: true, value: "{{page}} / {{pages}}" }

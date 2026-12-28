@@ -1,0 +1,67 @@
+# 明細が 45 行ある見本。表が次のページへ続き、合計欄は最後のページに付く。すべて架空。
+type: invoice
+number: "2026-014"
+issued: 2026-12-29
+due: 2027-01-31
+subject: 12月分 開発・保守（作業明細）
+to: { name: 株式会社サンプル商事, honorific: 御中 }
+issuer:
+  name: 見本テック合同会社
+  registration_number: T1234567890123
+  postal: 100-0000
+  address: 東京都千代田区見本町1-2-3 見本ビル4F
+  tel: 03-0000-0000
+  email: billing@example.com
+  logo: assets/logo.svg
+  stamp: assets/stamp.svg
+items:
+  - { name: 機能追加（1件目）, date: 2026-12-01, qty: 1, unit: 時間, unit_price: 10000 }
+  - { name: 不具合修正（2件目）, date: 2026-12-01, qty: 2, unit: 時間, unit_price: 10000 }
+  - { name: 定例ミーティング（3件目）, date: 2026-12-02, qty: 0.5, unit: 時間, unit_price: 10000 }
+  - { name: 問い合わせ対応（4件目）, date: 2026-12-02, qty: 3, unit: 時間, unit_price: 10000 }
+  - { name: サーバー設定の見直し（5件目）, date: 2026-12-03, qty: 1.5, unit: 時間, unit_price: 10000 }
+  - { name: ライブラリ更新・動作確認（6件目）, date: 2026-12-04, qty: 4, unit: 時間, unit_price: 10000 }
+  - { name: 画面文言の修正（7件目）, date: 2026-12-04, qty: 2.5, unit: 時間, unit_price: 10000 }
+  - { name: データ移行の検証（8件目）, date: 2026-12-05, qty: 1, unit: 時間, unit_price: 10000 }
+  - { name: 性能の調査（9件目）, date: 2026-12-05, qty: 2, unit: 時間, unit_price: 10000 }
+  - { name: 障害対応（10件目）, date: 2026-12-06, qty: 0.5, unit: 時間, unit_price: 10000 }
+  - { name: 機能追加（11件目）, date: 2026-12-07, qty: 3, unit: 時間, unit_price: 10000 }
+  - { name: 不具合修正（12件目）, date: 2026-12-07, qty: 1.5, unit: 時間, unit_price: 10000 }
+  - { name: 定例ミーティング（13件目）, date: 2026-12-08, qty: 4, unit: 時間, unit_price: 10000 }
+  - { name: 問い合わせ対応（14件目）, date: 2026-12-09, qty: 2.5, unit: 時間, unit_price: 10000 }
+  - { name: サーバー設定の見直し（15件目）, date: 2026-12-09, qty: 1, unit: 時間, unit_price: 10000 }
+  - { name: ライブラリ更新・動作確認（16件目）, date: 2026-12-10, qty: 2, unit: 時間, unit_price: 10000 }
+  - { name: 画面文言の修正（17件目）, date: 2026-12-10, qty: 0.5, unit: 時間, unit_price: 10000 }
+  - { name: データ移行の検証（18件目）, date: 2026-12-11, qty: 3, unit: 時間, unit_price: 10000 }
+  - { name: 性能の調査（19件目）, date: 2026-12-12, qty: 1.5, unit: 時間, unit_price: 10000 }
+  - { name: 障害対応（20件目）, date: 2026-12-12, qty: 4, unit: 時間, unit_price: 10000 }
+  - { name: 機能追加（21件目）, date: 2026-12-13, qty: 2.5, unit: 時間, unit_price: 10000 }
+  - { name: 不具合修正（22件目）, date: 2026-12-14, qty: 1, unit: 時間, unit_price: 10000 }
+  - { name: 定例ミーティング（23件目）, date: 2026-12-14, qty: 2, unit: 時間, unit_price: 10000 }
+  - { name: 問い合わせ対応（24件目）, date: 2026-12-15, qty: 0.5, unit: 時間, unit_price: 10000 }
+  - { name: サーバー設定の見直し（25件目）, date: 2026-12-15, qty: 3, unit: 時間, unit_price: 10000 }
+  - { name: ライブラリ更新・動作確認（26件目）, date: 2026-12-16, qty: 1.5, unit: 時間, unit_price: 10000 }
+  - { name: 画面文言の修正（27件目）, date: 2026-12-17, qty: 4, unit: 時間, unit_price: 10000 }
+  - { name: データ移行の検証（28件目）, date: 2026-12-17, qty: 2.5, unit: 時間, unit_price: 10000 }
+  - { name: 性能の調査（29件目）, date: 2026-12-18, qty: 1, unit: 時間, unit_price: 10000 }
+  - { name: 障害対応（30件目）, date: 2026-12-19, qty: 2, unit: 時間, unit_price: 10000 }
+  - { name: 機能追加（31件目）, date: 2026-12-19, qty: 0.5, unit: 時間, unit_price: 10000 }
+  - { name: 不具合修正（32件目）, date: 2026-12-20, qty: 3, unit: 時間, unit_price: 10000 }
+  - { name: 定例ミーティング（33件目）, date: 2026-12-20, qty: 1.5, unit: 時間, unit_price: 10000 }
+  - { name: 問い合わせ対応（34件目）, date: 2026-12-21, qty: 4, unit: 時間, unit_price: 10000 }
+  - { name: サーバー設定の見直し（35件目）, date: 2026-12-22, qty: 2.5, unit: 時間, unit_price: 10000 }
+  - { name: ライブラリ更新・動作確認（36件目）, date: 2026-12-22, qty: 1, unit: 時間, unit_price: 10000 }
+  - { name: 画面文言の修正（37件目）, date: 2026-12-23, qty: 2, unit: 時間, unit_price: 10000 }
+  - { name: データ移行の検証（38件目）, date: 2026-12-24, qty: 0.5, unit: 時間, unit_price: 10000 }
+  - { name: 性能の調査（39件目）, date: 2026-12-24, qty: 3, unit: 時間, unit_price: 10000 }
+  - { name: 障害対応（40件目）, date: 2026-12-25, qty: 1.5, unit: 時間, unit_price: 10000 }
+  - { name: 機能追加（41件目）, date: 2026-12-25, qty: 4, unit: 時間, unit_price: 10000 }
+  - { name: 不具合修正（42件目）, date: 2026-12-26, qty: 2.5, unit: 時間, unit_price: 10000 }
+  - { name: 定例ミーティング（43件目）, date: 2026-12-27, qty: 1, unit: 時間, unit_price: 10000 }
+  - { name: 問い合わせ対応（44件目）, date: 2026-12-27, qty: 2, unit: 時間, unit_price: 10000 }
+  - { name: サーバー設定の見直し（45件目）, date: 2026-12-28, qty: 0.5, unit: 時間, unit_price: 10000 }
+bank: |
+  見本銀行 本店営業部（001）
+  普通 1234567
+  ミホンテック（ド
+notes: 作業の詳細は別紙の作業報告書をご覧ください。

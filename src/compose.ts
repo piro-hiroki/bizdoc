@@ -8,7 +8,8 @@ import { toTypst } from './engine.ts';
 
 z.config(z.locales.ja());
 
-export type Box = { id: string; type: string; x: number; y: number; w: number; h: number };
+/** page は 1 始まり。flow は改ページする表（高さは持たない） */
+export type Box = { id: string; type: string; page: number; x: number; y: number; w: number; h?: number; flow?: boolean };
 
 export type ComposeInput = {
   /** 書類の中身（YAML / JSON を読んだもの）。layout: を含んでよい */
@@ -102,12 +103,12 @@ export function checkBoxes(boxes: Box[], [W, H]: [number, number]): Issue[] {
   const r = (n: number) => Math.round(n * 10) / 10;
   const issues: Issue[] = [];
   for (const b of boxes) {
-    Object.assign(b, { x: r(b.x), y: r(b.y), w: r(b.w), h: r(b.h) });
-    if (b.x < 0 || b.y < 0 || b.x + b.w > W || b.y + b.h > H) {
+    Object.assign(b, { x: r(b.x), y: r(b.y), w: r(b.w), ...(b.h === undefined ? {} : { h: r(b.h) }) });
+    if (b.x < 0 || b.y < 0 || b.x + b.w > W || b.y + (b.h ?? 0) > H) {
       issues.push({
         level: 'warning',
         path: `layout:${b.id}`,
-        message: `要素 ${b.id} が用紙（${W}×${H}mm）からはみ出しています: x=${b.x} y=${b.y} 幅=${b.w} 高さ=${b.h}`,
+        message: `要素 ${b.id} が用紙（${W}×${H}mm）からはみ出しています: x=${b.x} y=${b.y} 幅=${b.w} 高さ=${b.h ?? '-'}`,
         hint: '位置をずらすか、width を付けて折り返すか、size を下げる',
       });
     }

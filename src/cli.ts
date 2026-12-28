@@ -4,7 +4,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve, basename, extname } from 'node:path';
 import { z } from 'zod';
 import { run, loadKinds, listLayouts } from './node.ts';
-import { toPng } from './png.ts';
+import { renderPngs } from './png.ts';
 import { layoutSchema } from './layout.ts';
 import type { Issue } from './types.ts';
 
@@ -82,8 +82,9 @@ async function main(): Promise<number> {
   }
 
   const result = await run(target, { as: o.as, layout: o.layout, grid: o.grid, kindsDir: o.kinds && resolve(o.kinds) });
-  const { pdf, ...report } = result;
+  const { pdf, svg, ...report } = result;
   let output: string | undefined;
+  let outputs: string[] | undefined;
 
   if (result.ok && pdf && cmd !== 'lint') {
     const stem = basename(target, extname(target)) + (o.as ? `.${o.as}` : '');
@@ -92,19 +93,25 @@ async function main(): Promise<number> {
     writeFileSync(pdfPath, pdf);
     output = pdfPath;
     if (cmd === 'preview') {
+      // 1ページなら <名前>.png、複数ページなら <名前>-1.png, <名前>-2.png, ...
       const pngPath = resolve(o.out ?? `out/${stem}.png`);
       mkdirSync(dirname(pngPath), { recursive: true });
-      if (!toPng(pdfPath, pngPath)) {
-        console.error('PNG にできませんでした（いまは macOS のみ対応）。PDF を見てください');
-      } else output = pngPath;
+      const pngs = renderPngs(svg!, result.pages!);
+      outputs = pngs.map((png, i) => {
+        const path = pngs.length === 1 ? pngPath : pngPath.replace(/(\.png)?$/, `-${i + 1}.png`);
+        writeFileSync(path, png);
+        return path;
+      });
+      output = outputs[0];
     }
   }
 
   if (o.json) {
-    console.log(JSON.stringify({ ...report, output }, null, 2));
+    console.log(JSON.stringify({ ...report, output, outputs }, null, 2));
   } else {
     printIssues(result.issues);
-    if (output) console.log(`✓ ${output}（${result.pages} ページ）`);
+    if (outputs && outputs.length > 1) for (const p of outputs) console.log(`✓ ${p}`);
+    else if (output) console.log(`✓ ${output}（${result.pages} ページ）`);
     else if (result.ok) console.log('✓ 問題ありません');
   }
   return result.ok ? 0 : 1;

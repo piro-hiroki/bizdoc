@@ -1,12 +1,13 @@
 # 色帯つき。上に紺の帯、表の見出しも同じ色。請求書・見積書・納品書で共有。
 page: A4
 size: 9.5
+flow_margin: [38, 20]
 elements:
-  - { type: rect, at: [0, 0], size: [210, 30], stroke: 0, fill: "#1f3a5f" }
-  - { type: text, at: [20, 10], size: 22, weight: bold, color: "#ffffff", value: "{{title}}" }
-  - { type: text, at: [190, 10], align: right, size: 9, color: "#ffffff", value: "No. {{number}}" }
-  - { type: text, at: [190, 15.5], align: right, size: 9, color: "#ffffff", value: "発行日 {{issued | date}}" }
-  - { type: rect, at: [0, 291], size: [210, 6], stroke: 0, fill: "#1f3a5f" }
+  - { type: rect, at: [0, 0], size: [210, 30], stroke: 0, fill: "#1f3a5f", every_page: true }
+  - { type: text, at: [20, 10], size: 22, weight: bold, color: "#ffffff", every_page: true, value: "{{title}}" }
+  - { type: text, at: [190, 10], align: right, size: 9, color: "#ffffff", every_page: true, value: "No. {{number}}" }
+  - { type: text, at: [190, 15.5], align: right, size: 9, color: "#ffffff", every_page: true, value: "発行日 {{issued | date}}" }
+  - { type: rect, at: [0, 291], size: [210, 6], stroke: 0, fill: "#1f3a5f", every_page: true }
 
   - { type: text, at: [20, 42], size: 14, value: "{{to.name}} {{to.honorific}}" }
   - { type: line, from: [20, 50], to: [105, 50], stroke: 0.8, color: "#1f3a5f" }
@@ -46,6 +47,7 @@ elements:
 
   - type: table
     id: items
+    flow: true
     at: [20, 96]
     width: 170
     source: lines
@@ -87,3 +89,6 @@ elements:
   - { type: text, id: bank, below: bank_label, at: [20, 1.5], size: 9, width: 90, value: "{{bank}}" }
   - { type: text, id: notes_label, below: bank, at: [20, 5], size: 9, weight: bold, color: "#1f3a5f", when: notes, value: "備考" }
   - { type: text, id: notes, below: notes_label, at: [20, 1.5], size: 9, width: 90, value: "{{notes}}" }
+
+  # ページ番号（2ページ以上のときだけ）
+  - { type: text, at: [190, 21], align: right, size: 9, color: "#ffffff", every_page: true, multipage_only: true, value: "{{page}} / {{pages}} ページ" }

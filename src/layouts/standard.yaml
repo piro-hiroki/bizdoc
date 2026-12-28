@@ -1,6 +1,7 @@
 # 標準の配置（請求書・見積書・納品書で共有）。単位は mm、原点は用紙の左上。
 page: A4
 size: 9.5
+flow_margin: [20, 22]
 elements:
   - { type: text, at: [105, 16], align: center, size: 20, weight: bold, value: "{{title}}" }
   - { type: text, at: [190, 30], align: right, size: 9, value: "No. {{number}}" }
@@ -46,6 +47,7 @@ elements:
   # 明細
   - type: table
     id: items
+    flow: true
     at: [20, 96]
     width: 170
     source: lines
@@ -86,3 +88,6 @@ elements:
   - { type: text, id: bank, below: bank_label, at: [20, 1.5], size: 9, width: 90, value: "{{bank}}" }
   - { type: text, id: notes_label, below: bank, at: [20, 5], size: 9, weight: bold, when: notes, value: "備考" }
   - { type: text, id: notes, below: notes_label, at: [20, 1.5], size: 9, width: 90, value: "{{notes}}" }
+
+  # ページ番号（2ページ以上のときだけ）
+  - { type: text, at: [105, 285], align: center, size: 8, color: "#666666", every_page: true, multipage_only: true, value: "{{page}} / {{pages}}" }
