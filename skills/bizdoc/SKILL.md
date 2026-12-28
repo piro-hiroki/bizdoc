@@ -1,36 +1,38 @@
 ---
 name: bizdoc
-description: 請求書・領収書などの定型の書類（帳票）を YAML から PDF にする。「請求書を作って」「領収書を出して」「この書類の配置を直して」「新しい種類の書類を足して」と言われたときに使う。
+description: Create business documents (invoices, receipts, estimates, delivery notes, or any fixed-form document) as PDFs from YAML or TypeScript. Use when asked to make an invoice or receipt, adjust where things sit on a document, or add a new kind of document.
 ---
 
-# bizdoc で書類を作る
+# Making documents with bizdoc
 
-コマンドは `node <bizdoc>/src/cli.ts`。必ず `--json` を付けて結果を読む。
+The command is `node <bizdoc>/src/cli.ts`. Always pass `--json` and read the result.
 
-## 書類を1通作る
+## Make one document
 
-1. `kinds` で使える型を見る。`schema <型>` で項目を読む（推測で書かない）
-2. データを YAML で書く。**合計・消費税は書かない**（計算される）。単価は整数の円
-3. `lint <data> --json`。`issues` の `error` は `hint` に従って直す。`warning` は人に伝える
-4. `preview <data> --json`。`output` の PNG を開いて、重なり・はみ出し・空欄を目で確かめる
-5. `build <data> -o <出力先>`
+1. Run `kinds` to see the available kinds, then `schema <kind>` to read the fields. Do not guess field names.
+2. Write the data as YAML. **Do not write totals or tax** — they are computed. Unit prices are whole yen.
+3. Run `lint <data> --json`. Fix every `error` using its `hint`. Report each `warning` to the person.
+4. Run `preview <data> --json`. Open the PNGs listed in `outputs` and check for overlaps, overflow and blanks.
+5. Run `build <data> -o <path>`.
 
-人から聞いていない値（登録番号・振込先・金額・日付）を作らない。分からなければ聞く。
+Never invent values the person did not give you (registration numbers, bank details, amounts, dates). Ask.
 
-## 配置を直す
+## Adjust a layout
 
-1. 標準の配置（`src/layouts/<名前>.yaml`）を写して、データに `layout: ./<名前>.yaml` と書く
-2. `preview --grid` で 10mm 方眼つきの画像を見て座標を決める。単位は mm、原点は左上
-3. `--json` の `boxes` に、各要素が実際に占めた位置と大きさ（mm）が入る。重なりの計算に使う
-4. 行数で伸びる表の下に置く要素は、`at` を固定せず `below: <表の id>` にする
-5. 重ね順は書いた順。印影は社名より後に書く
+1. Copy a built-in layout from `src/layouts/<name>.yaml` and reference it with `layout: ./<file>.yaml` in the data.
+2. Run `preview --grid` to get a 10 mm grid. Units are millimetres; the origin is the top-left corner.
+3. `boxes` in the `--json` output gives the page, position and size each element actually took. Use it to detect overlaps.
+4. For anything that sits under a table, use `below: <table id>` instead of a fixed `y`.
+5. Elements stack in the order written. Put a seal after the name it should cover.
+6. A table that may exceed one page needs `flow: true`.
 
-## 型を足す
+## Add a kind of document
 
-`kinds/<名前>.ts` と `kinds/<名前>.layout.yaml` を作る。`examples/kinds/certificate.ts` を手本にする。
-`schema` は `z.strictObject` にする（項目名の打ち間違いをエラーにするため）。
+- No schema or computation needed: leave `type` out of the data and provide a `layout:` (see `examples/cover-letter.yaml`).
+- Otherwise write `kinds/<name>.ts` with `defineDoc` (see `examples/typed/work-report.ts`, or `examples/kinds/certificate.ts` for a kind with a YAML layout).
+  Use `z.strictObject` so misspelled keys are errors, and run `npm run typecheck`.
 
-## やらないこと
+## Do not
 
-- 検査を通ったことを「税務上正しい」と言わない。体裁の検査でしかない
-- 印影やロゴの画像を勝手に作って実物の書類に使わない
+- Say a document is legally or fiscally correct because `lint` passed. It checks form only.
+- Create a seal or logo image yourself and use it on a real document.
