@@ -227,8 +227,12 @@ The step-by-step procedure is in [skills/bizdoc/SKILL.md](skills/bizdoc/SKILL.md
 - English CLI messages and non-Japanese built-in documents
 - Serif fonts in the browser (the `classic` layout falls back to sans-serif there)
 - Withholding tax, shared issuer profiles
-- A published npm package and a licence
+- A published npm package
 
 ## Disclaimer
 
 `lint` checks form, not tax correctness. Confirm legal requirements against official sources.
+
+## License
+
+[MIT](LICENSE). Dependencies keep their own licences (Typst and typst.ts: Apache-2.0, resvg: MPL-2.0).
