@@ -102,9 +102,10 @@ export function toTypst(layout: Layout, ctx: unknown, opts: BuildOptions): strin
       if (el.header !== false) {
         cells.push(`table.header(${cols.map((c) => textExpr(c.header ?? '', { ...size, weight: 'bold' })).join(', ')})`);
       }
-      for (const row of rows) {
-        for (const c of cols) cells.push(textExpr(render(c.value, row, ctx), size));
-      }
+      rows.forEach((row, n) => {
+        const weight = el.bold_last && n === rows.length - 1 ? 'bold' : undefined;
+        for (const c of cols) cells.push(textExpr(render(c.value, row, ctx), { ...size, weight }));
+      });
       const style = el.style ?? 'lines';
       const stroke = style === 'grid' ? `0.4pt + rgb("#999999")` : style === 'lines' ? `(rest: none, bottom: 0.4pt + rgb("#bbbbbb"))` : 'none';
       const fill = el.header !== false ? `(x, y) => if y == 0 { ${rgb(el.header_fill ?? '#f2f2f2')} }` : 'none';

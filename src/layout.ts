@@ -66,6 +66,7 @@ const table = z.object({
   size: z.number().optional(),
   style: z.enum(['lines', 'grid', 'none']).optional(),
   header_fill: color.optional(),
+  bold_last: z.boolean().optional().describe('最後の行を太字にする（合計行など）'),
 });
 
 export const element = z.discriminatedUnion('type', [text, image, line, rect, table]);

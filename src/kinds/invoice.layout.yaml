@@ -15,8 +15,10 @@ elements:
   - { type: rect, at: [20, 61], size: [85, 13], stroke: 0, fill: "#f2f2f2", radius: 1.5 }
   - { type: text, at: [24, 65.5], size: 9.5, value: "ご請求金額（税込）" }
   - { type: text, at: [101, 63.5], align: right, size: 17, weight: bold, value: "{{total | yen}}" }
-  - { type: text, at: [20, 79], size: 9, when: subject, value: "件名　　　{{subject}}" }
-  - { type: text, at: [20, 84.5], size: 9, when: due, value: "お支払期限　{{due | date}}" }
+  - { type: text, at: [20, 79], size: 9, color: "#555555", when: subject, value: "件名" }
+  - { type: text, at: [42, 79], size: 9, value: "{{subject}}" }
+  - { type: text, at: [20, 84.5], size: 9, color: "#555555", when: due, value: "お支払期限" }
+  - { type: text, at: [42, 84.5], size: 9, value: "{{due | date}}" }
 
   # 発行者（ロゴ → 社名 → 連絡先、社名の右端に印影を重ねる）
   - { type: image, at: [125, 44], width: 12, src: "{{issuer.logo}}" }
@@ -55,6 +57,7 @@ elements:
     width: 70
     source: summary
     header: false
+    bold_last: true
     columns:
       - { value: "{{label}}" }
       - { value: "{{amount | yen}}", width: 32, align: right }
