@@ -3,11 +3,13 @@
 const filters: Record<string, (v: unknown) => string> = {
   yen: (v) => (v === '' || v == null ? '' : `¥${Number(v).toLocaleString('ja-JP')}`),
   num: (v) => (v === '' || v == null ? '' : Number(v).toLocaleString('ja-JP')),
-  date: (v) => {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v ?? ''));
-    return m ? `${m[1]}年${Number(m[2])}月${Number(m[3])}日` : String(v ?? '');
-  },
+  date: (v) => formatDate(v),
 };
+
+export function formatDate(v: unknown): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v ?? ''));
+  return m ? `${m[1]}年${Number(m[2])}月${Number(m[3])}日` : String(v ?? '');
+}
 
 export function lookup(path: string, ...scopes: unknown[]): unknown {
   for (const scope of scopes) {

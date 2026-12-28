@@ -76,17 +76,18 @@ export function computeCommerce(d: Commerce) {
   };
 }
 
-export function lintCommerce(d: Commerce): Issue[] {
+/** asInvoice: 適格請求書として渡す書類か（見積書は false） */
+export function lintCommerce(d: Commerce, asInvoice = true): Issue[] {
   const issues: Issue[] = [];
   const reg = d.issuer.registration_number;
-  if (!reg) {
+  if (!reg && asInvoice) {
     issues.push({
       level: 'warning',
       path: 'issuer.registration_number',
       message: '登録番号がありません。適格請求書（インボイス）として渡す書類には発行者の登録番号が要ります',
       hint: 'issuer.registration_number に T + 数字13桁 を書く。免税事業者なら無視してよい',
     });
-  } else if (!/^T\d{13}$/.test(reg)) {
+  } else if (reg && !/^T\d{13}$/.test(reg)) {
     issues.push({
       level: 'error',
       path: 'issuer.registration_number',
@@ -94,7 +95,7 @@ export function lintCommerce(d: Commerce): Issue[] {
       hint: '半角の T に続けて数字13桁（ハイフン無し）',
     });
   }
-  if (!d.delivered && !d.items.some((i) => i.date)) {
+  if (asInvoice && !d.delivered && !d.items.some((i) => i.date)) {
     issues.push({
       level: 'warning',
       path: 'delivered',
@@ -114,3 +115,7 @@ export function lintCommerce(d: Commerce): Issue[] {
   });
   return issues;
 }
+
+/** 件名・期限などの「ラベル: 値」の行。値が空の行は出さない */
+export const metaRows = (rows: [string, string | undefined][]) =>
+  rows.filter(([, v]) => v).map(([label, value]) => ({ label, value }));

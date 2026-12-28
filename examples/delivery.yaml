@@ -1,0 +1,20 @@
+# 見本の納品書。すべて架空。
+type: delivery
+number: "D-2026-044"
+issued: 2026-12-29
+delivered: 2026-12-28
+subject: 事務用品
+to: { name: 見本デザイン事務所, honorific: 御中 }
+issuer:
+  name: 見本テック合同会社
+  registration_number: T1234567890123
+  postal: 100-0000
+  address: 東京都千代田区見本町1-2-3 見本ビル4F
+  tel: 03-0000-0000
+  logo: assets/logo.svg
+  stamp: assets/stamp.svg
+items:
+  - { name: コピー用紙 A4（500枚）, qty: 10, unit: 冊, unit_price: 480 }
+  - { name: ボールペン 黒（10本入）, qty: 3, unit: 箱, unit_price: 1200 }
+  - { name: ミネラルウォーター 2L, qty: 12, unit: 本, unit_price: 110, tax: 8 }
+  - { name: 送料, qty: 1, unit: 式, unit_price: 800 }

@@ -1,0 +1,91 @@
+# 余白重視。塗りなし・細い線・左寄せの題。発行者は下端にまとめる。請求書・見積書・納品書で共有。
+page: A4
+size: 9.5
+elements:
+  - { type: text, at: [20, 20], size: 26, value: "{{title}}" }
+  - { type: text, at: [190, 21], align: right, size: 9, color: "#666666", value: "No. {{number}}" }
+  - { type: text, at: [190, 26.5], align: right, size: 9, color: "#666666", value: "{{issued | date}}" }
+  - { type: line, from: [20, 36], to: [190, 36], stroke: 0.3 }
+
+  - { type: text, at: [20, 46], size: 8, color: "#666666", value: "宛先" }
+  - { type: text, at: [20, 51.5], size: 14, value: "{{to.name}} {{to.honorific}}" }
+  - { type: text, at: [20, 62], size: 9, color: "#666666", value: "{{greeting}}" }
+
+  - { type: text, at: [190, 46], align: right, size: 8, color: "#666666", value: "{{amount_label}}" }
+  - { type: text, at: [190, 51], align: right, size: 24, weight: bold, value: "{{total | yen}}" }
+
+  - type: table
+    at: [20, 72]
+    width: 100
+    size: 9
+    source: meta
+    header: false
+    style: none
+    inset: [0, 1.2]
+    columns:
+      - { value: "{{label}}", width: 22, color: "#666666" }
+      - { value: "{{value}}" }
+
+  - type: table
+    id: items
+    at: [20, 94]
+    width: 170
+    source: lines
+    header_fill: "#ffffff"
+    header_color: "#666666"
+    inset: [0, 2.4]
+    columns:
+      - { header: 品目, value: "{{name}}" }
+      - { header: 数量, value: "{{qty_label}}", width: 20, align: right }
+      - { header: 単価, value: "{{unit_price | num}}", width: 26, align: right }
+      - { header: 税率, value: "{{tax_label}}", width: 16, align: right }
+      - { header: 金額, value: "{{amount | num}}", width: 28, align: right }
+  - type: table
+    id: summary
+    below: items
+    at: [125, 4]
+    width: 65
+    source: summary
+    header: false
+    style: none
+    inset: [0, 1.6]
+    bold_last: true
+    columns:
+      - { value: "{{label}}", color: "#666666" }
+      - { value: "{{amount | yen}}", width: 32, align: right }
+  - type: table
+    id: taxes
+    below: summary
+    at: [125, 4]
+    width: 65
+    size: 7.5
+    source: taxes
+    header: false
+    style: none
+    inset: [0, 1]
+    columns:
+      - { value: "{{label}}", color: "#666666" }
+      - { value: "{{base | num}}", width: 18, align: right, color: "#666666" }
+      - { value: "税 {{tax | num}}", width: 18, align: right, color: "#666666" }
+
+  - { type: text, id: reduced, below: items, at: [20, 4], size: 8, color: "#666666", when: has_reduced, value: "※は軽減税率対象" }
+  - { type: text, id: bank_label, below: reduced, at: [20, 5], size: 8, color: "#666666", when: bank, value: "お振込先" }
+  - { type: text, id: bank, below: bank_label, at: [20, 1.5], size: 9, width: 90, value: "{{bank}}" }
+  - { type: text, id: notes_label, below: bank, at: [20, 5], size: 8, color: "#666666", when: notes, value: "備考" }
+  - { type: text, id: notes, below: notes_label, at: [20, 1.5], size: 9, width: 90, value: "{{notes}}" }
+
+  # 発行者（下端）
+  - { type: line, from: [20, 256], to: [190, 256], stroke: 0.3 }
+  - { type: image, at: [20, 261], width: 10, src: "{{issuer.logo}}" }
+  - { type: text, at: [34, 261.5], size: 10.5, weight: bold, value: "{{issuer.name}}" }
+  - type: text
+    at: [34, 267.5]
+    size: 7.5
+    width: 110
+    color: "#555555"
+    value: |
+      〒{{issuer.postal}} {{issuer.address}}
+      TEL {{issuer.tel}}
+      {{issuer.email}}
+      登録番号 {{issuer.registration_number}}
+  - { type: image, id: stamp, at: [169, 261], width: 20, src: "{{issuer.stamp}}" }

@@ -41,8 +41,24 @@ elements:
 - `{{path}}` でデータを差し込む。`{{total | yen}}` `{{amount | num}}` `{{issued | date}}`
 - `below: <id>` を付けると、y はその要素の下端からの距離になる（行数で伸びる表の下に置くため）
 - `when: <項目>` を付けると、その項目が空のとき置かない
-- 配置を変えるには、標準の配置（`src/kinds/*.layout.yaml`）を写して `--layout` で渡すか、データに `layout: ./my.yaml` と書く
+- 配置を変えるには、標準の配置（`src/layouts/*.yaml`）を写して `--layout` で渡すか、データに `layout: ./my.yaml` と書く
 - 全項目は `node src/cli.ts schema layout`
+
+## 組み込みの型と配置
+
+| 型 | 書類 | 配置 | 見た目 |
+|---|---|---|---|
+| `invoice` | 請求書 | `standard` | 塗りの見出し・横線だけの表（既定） |
+| `estimate` | 見積書 | `classic` | 明朝体・罫線の表・枠つきの金額欄 |
+| `delivery` | 納品書 | `accent` | 上に紺の色帯・同じ色の表見出し |
+| `receipt` | 領収書（A5 横） | `minimal` | 塗りなし・細い線・発行者は下端 |
+
+請求書・見積書・納品書はどの配置でも組める（`--layout classic`、またはデータに `layout: classic`）。
+
+```sh
+node src/cli.ts build examples/estimate.yaml --layout accent
+node scripts/gallery.ts        # 見本をすべて組んで examples/out/gallery.png に並べる
+```
 
 ## 型を足す
 

@@ -61,11 +61,14 @@ const table = z.object({
     value: z.string().describe('行の項目を {{name}} で差し込む'),
     width: z.number().optional().describe('mm。省くと残りを分け合う'),
     align: align.optional(),
+    color: color.optional(),
   })),
   header: z.boolean().optional().describe('見出し行を出すか（既定 true）'),
   size: z.number().optional(),
   style: z.enum(['lines', 'grid', 'none']).optional(),
   header_fill: color.optional(),
+  header_color: color.optional().describe('見出しの文字色'),
+  inset: z.tuple([z.number(), z.number()]).optional().describe('セルの余白 [左右, 上下] mm'),
   bold_last: z.boolean().optional().describe('最後の行を太字にする（合計行など）'),
 });
 

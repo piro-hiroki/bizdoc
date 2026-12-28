@@ -1,0 +1,33 @@
+# 明細が多い見本（12行）。表が伸びても合計欄が下に追従するかを見る。すべて架空。
+type: invoice
+number: "2026-013"
+issued: 2026-12-29
+due: 2027-01-31
+subject: 12月分 保守・運用
+to: { name: 株式会社サンプル商事, honorific: 御中 }
+issuer:
+  name: 見本テック合同会社
+  registration_number: T1234567890123
+  postal: 100-0000
+  address: 東京都千代田区見本町1-2-3 見本ビル4F
+  tel: 03-0000-0000
+  email: billing@example.com
+  logo: assets/logo.svg
+  stamp: assets/stamp.svg
+items:
+  - { name: 月額保守（基本料）, date: 2026-12-01, qty: 1, unit: 式, unit_price: 50000 }
+  - { name: 障害対応（ログイン不具合）, date: 2026-12-03, qty: 2, unit: 時間, unit_price: 10000 }
+  - { name: 機能追加（CSV 書き出し）, date: 2026-12-05, qty: 6, unit: 時間, unit_price: 10000 }
+  - { name: 定例ミーティング, date: 2026-12-08, qty: 1, unit: 時間, unit_price: 10000 }
+  - { name: サーバー設定の見直し, date: 2026-12-10, qty: 3, unit: 時間, unit_price: 10000 }
+  - { name: 画面文言の修正, date: 2026-12-12, qty: 0.5, unit: 時間, unit_price: 10000 }
+  - { name: 問い合わせ対応, date: 2026-12-15, qty: 1.5, unit: 時間, unit_price: 10000 }
+  - { name: 機能追加（検索の絞り込み）, date: 2026-12-17, qty: 8, unit: 時間, unit_price: 10000 }
+  - { name: 定例ミーティング, date: 2026-12-22, qty: 1, unit: 時間, unit_price: 10000 }
+  - { name: ライブラリ更新・動作確認, date: 2026-12-24, qty: 2, unit: 時間, unit_price: 10000 }
+  - { name: サーバー利用料（立替）, date: 2026-12-25, qty: 1, unit: 式, unit_price: 3980 }
+  - { name: 年末対応の待機, date: 2026-12-28, qty: 1, unit: 式, unit_price: 15000 }
+bank: |
+  見本銀行 本店営業部（001）
+  普通 1234567
+  ミホンテック（ド

@@ -12,7 +12,7 @@ const receipt: Kind = {
   name: 'receipt',
   title: '領収書',
   schema,
-  layout: new URL('./receipt.layout.yaml', import.meta.url),
+  layout: new URL('../layouts/receipt.yaml', import.meta.url),
   compute: (d) => ({
     title: '領収書',
     ...computeCommerce(d),

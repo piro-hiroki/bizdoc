@@ -1,20 +1,28 @@
 import { z } from 'zod';
 import type { Kind } from '../types.ts';
-import { commerceShape, computeCommerce, lintCommerce } from './commerce.ts';
+import { commerceShape, computeCommerce, lintCommerce, metaRows } from './commerce.ts';
+import { formatDate } from '../template.ts';
 
-const schema = z.strictObject({
-  type: z.literal('invoice'),
-  ...commerceShape,
-  due: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('支払期限'),
-  bank: z.string().optional().describe('振込先。複数行で書ける'),
-});
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD で書く');
+const standard = new URL('../layouts/standard.yaml', import.meta.url);
 
-const invoice: Kind = {
+export const invoice: Kind = {
   name: 'invoice',
   title: '請求書',
-  schema,
-  layout: new URL('./invoice.layout.yaml', import.meta.url),
-  compute: (d) => ({ title: '請求書', ...computeCommerce(d) }),
+  schema: z.strictObject({
+    type: z.literal('invoice'),
+    ...commerceShape,
+    due: date.optional().describe('支払期限'),
+    bank: z.string().optional().describe('振込先。複数行で書ける'),
+  }),
+  layout: standard,
+  compute: (d) => ({
+    title: '請求書',
+    greeting: '下記の通りご請求申し上げます。',
+    amount_label: 'ご請求金額（税込）',
+    meta: metaRows([['件名', d.subject], ['お支払期限', d.due && formatDate(d.due)]]),
+    ...computeCommerce(d),
+  }),
   lint: (d) => {
     const issues = lintCommerce(d);
     if (d.due && d.due < d.issued) {
@@ -26,4 +34,47 @@ const invoice: Kind = {
     return issues;
   },
 };
-export default invoice;
+
+export const estimate: Kind = {
+  name: 'estimate',
+  title: '見積書',
+  schema: z.strictObject({
+    type: z.literal('estimate'),
+    ...commerceShape,
+    valid_until: date.optional().describe('見積の有効期限'),
+    lead_time: z.string().optional().describe('納期（例: ご発注から3週間）'),
+  }),
+  layout: standard,
+  compute: (d) => ({
+    title: '御見積書',
+    greeting: '下記の通りお見積り申し上げます。',
+    amount_label: 'お見積金額（税込）',
+    meta: metaRows([['件名', d.subject], ['有効期限', d.valid_until && formatDate(d.valid_until)], ['納期', d.lead_time]]),
+    ...computeCommerce(d),
+  }),
+  lint: (d) => {
+    const issues = lintCommerce(d, false);
+    if (d.valid_until && d.valid_until < d.issued) {
+      issues.push({ level: 'error', path: 'valid_until', message: '有効期限が発行日より前です', hint: 'valid_until を issued 以降の日付にする' });
+    }
+    if (!d.valid_until) {
+      issues.push({ level: 'warning', path: 'valid_until', message: '有効期限がありません', hint: 'valid_until: YYYY-MM-DD を書く' });
+    }
+    return issues;
+  },
+};
+
+export const delivery: Kind = {
+  name: 'delivery',
+  title: '納品書',
+  schema: z.strictObject({ type: z.literal('delivery'), ...commerceShape }),
+  layout: standard,
+  compute: (d) => ({
+    title: '納品書',
+    greeting: '下記の通り納品いたします。',
+    amount_label: '合計金額（税込）',
+    meta: metaRows([['件名', d.subject], ['納品日', d.delivered && formatDate(d.delivered)]]),
+    ...computeCommerce(d),
+  }),
+  lint: (d) => lintCommerce(d),
+};

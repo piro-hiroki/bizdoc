@@ -100,11 +100,11 @@ export function toTypst(layout: Layout, ctx: unknown, opts: BuildOptions): strin
       const cols = el.columns;
       const cells: string[] = [];
       if (el.header !== false) {
-        cells.push(`table.header(${cols.map((c) => textExpr(c.header ?? '', { ...size, weight: 'bold' })).join(', ')})`);
+        cells.push(`table.header(${cols.map((c) => textExpr(c.header ?? '', { ...size, weight: 'bold', color: el.header_color })).join(', ')})`);
       }
       rows.forEach((row, n) => {
         const weight = el.bold_last && n === rows.length - 1 ? 'bold' : undefined;
-        for (const c of cols) cells.push(textExpr(render(c.value, row, ctx), { ...size, weight }));
+        for (const c of cols) cells.push(textExpr(render(c.value, row, ctx), { ...size, weight, color: c.color }));
       });
       const style = el.style ?? 'lines';
       const stroke = style === 'grid' ? `0.4pt + rgb("#999999")` : style === 'lines' ? `(rest: none, bottom: 0.4pt + rgb("#bbbbbb"))` : 'none';
@@ -112,7 +112,7 @@ export function toTypst(layout: Layout, ctx: unknown, opts: BuildOptions): strin
       content = `block(width: ${mm(el.width)}, table(
       columns: (${cols.map((c) => (c.width ? mm(c.width) : '1fr')).join(', ')},),
       align: (${cols.map((c) => c.align ?? 'left').join(', ')},),
-      inset: (x: 1.5mm, y: 2mm), stroke: ${stroke}, fill: ${fill},
+      inset: (x: ${mm(el.inset?.[0] ?? 1.5)}, y: ${mm(el.inset?.[1] ?? 2)}), stroke: ${stroke}, fill: ${fill},
       ${cells.join(',\n      ')}
     ))`;
     }

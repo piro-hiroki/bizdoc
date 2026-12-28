@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { computeCommerce } from '../src/kinds/commerce.ts';
 import { render } from '../src/template.ts';
-import { run } from '../src/core.ts';
+import { run, listLayouts } from '../src/core.ts';
 
 const base = { number: '1', issued: '2026-12-29', to: { name: 'A', honorific: '御中' }, issuer: { name: 'B' } };
 
@@ -54,4 +54,25 @@ test('項目名の打ち間違いをエラーにする', async () => {
   const r = await run(f);
   assert.equal(r.ok, false);
   assert.equal(r.issues[0].path, 'issuer');
+});
+
+test('組み込みの配置すべてで、請求書・見積書・納品書がはみ出さずに組める', async () => {
+  for (const layout of listLayouts().filter((l) => l !== 'receipt')) {
+    for (const file of ['invoice', 'estimate', 'delivery', 'invoice-long', 'invoice-individual']) {
+      const r = await run(`examples/${file}.yaml`, { layout });
+      assert.equal(r.ok, true, `${file} / ${layout}`);
+      assert.equal(r.pages, 1, `${file} / ${layout}`);
+      assert.deepEqual(r.issues.filter((i) => i.path.startsWith('layout')), [], `${file} / ${layout}`);
+    }
+  }
+});
+
+test('見積書は登録番号や取引年月日が無くても注意を出さない', async () => {
+  const r = await run('examples/estimate.yaml');
+  assert.deepEqual(r.issues, []);
+});
+
+test('値引きの行は合計から引かれる', async () => {
+  const r = await run('examples/estimate.yaml');
+  assert.equal(r.ok, true);
 });

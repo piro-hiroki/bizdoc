@@ -1,0 +1,89 @@
+# 色帯つき。上に紺の帯、表の見出しも同じ色。請求書・見積書・納品書で共有。
+page: A4
+size: 9.5
+elements:
+  - { type: rect, at: [0, 0], size: [210, 30], stroke: 0, fill: "#1f3a5f" }
+  - { type: text, at: [20, 10], size: 22, weight: bold, color: "#ffffff", value: "{{title}}" }
+  - { type: text, at: [190, 10], align: right, size: 9, color: "#ffffff", value: "No. {{number}}" }
+  - { type: text, at: [190, 15.5], align: right, size: 9, color: "#ffffff", value: "発行日 {{issued | date}}" }
+  - { type: rect, at: [0, 291], size: [210, 6], stroke: 0, fill: "#1f3a5f" }
+
+  - { type: text, at: [20, 42], size: 14, value: "{{to.name}} {{to.honorific}}" }
+  - { type: line, from: [20, 50], to: [105, 50], stroke: 0.8, color: "#1f3a5f" }
+  - { type: text, at: [20, 54], size: 9, value: "{{greeting}}" }
+
+  - { type: rect, at: [20, 61], size: [85, 13], stroke: 0, fill: "#e9eff6", radius: 1.5 }
+  - { type: rect, at: [20, 61], size: [1.6, 13], stroke: 0, fill: "#f2b84b" }
+  - { type: text, at: [25, 65.5], size: 9.5, color: "#1f3a5f", value: "{{amount_label}}" }
+  - { type: text, at: [101, 63.5], align: right, size: 17, weight: bold, color: "#1f3a5f", value: "{{total | yen}}" }
+
+  - type: table
+    at: [20, 77.5]
+    width: 85
+    size: 9
+    source: meta
+    header: false
+    style: none
+    inset: [0, 1.2]
+    columns:
+      - { value: "{{label}}", width: 22, color: "#1f3a5f" }
+      - { value: "{{value}}" }
+
+  - { type: image, at: [125, 43], width: 12, src: "{{issuer.logo}}" }
+  - { type: text, at: [125, 58], size: 11, weight: bold, value: "{{issuer.name}}" }
+  - type: text
+    at: [125, 65]
+    size: 8
+    width: 65
+    color: "#333333"
+    value: |
+      〒{{issuer.postal}}
+      {{issuer.address}}
+      TEL {{issuer.tel}}
+      {{issuer.email}}
+      登録番号 {{issuer.registration_number}}
+  - { type: image, id: stamp, at: [157, 49], width: 20, src: "{{issuer.stamp}}" }
+
+  - type: table
+    id: items
+    at: [20, 96]
+    width: 170
+    source: lines
+    header_fill: "#1f3a5f"
+    header_color: "#ffffff"
+    columns:
+      - { header: 品目, value: "{{name}}" }
+      - { header: 数量, value: "{{qty_label}}", width: 20, align: right }
+      - { header: 単価, value: "{{unit_price | num}}", width: 26, align: right }
+      - { header: 税率, value: "{{tax_label}}", width: 16, align: right }
+      - { header: 金額, value: "{{amount | num}}", width: 28, align: right }
+  - type: table
+    id: summary
+    below: items
+    at: [120, 4]
+    width: 70
+    source: summary
+    header: false
+    bold_last: true
+    columns:
+      - { value: "{{label}}" }
+      - { value: "{{amount | yen}}", width: 32, align: right }
+  - type: table
+    id: taxes
+    below: summary
+    at: [120, 5]
+    width: 70
+    size: 8
+    source: taxes
+    header_fill: "#e9eff6"
+    header_color: "#1f3a5f"
+    columns:
+      - { header: 税率ごとの内訳, value: "{{label}}" }
+      - { header: 対象額, value: "{{base | num}}", width: 20, align: right }
+      - { header: 消費税, value: "{{tax | num}}", width: 16, align: right }
+
+  - { type: text, id: reduced, below: items, at: [20, 4], size: 8, when: has_reduced, value: "※は軽減税率対象" }
+  - { type: text, id: bank_label, below: reduced, at: [20, 5], size: 9, weight: bold, color: "#1f3a5f", when: bank, value: "お振込先" }
+  - { type: text, id: bank, below: bank_label, at: [20, 1.5], size: 9, width: 90, value: "{{bank}}" }
+  - { type: text, id: notes_label, below: bank, at: [20, 5], size: 9, weight: bold, color: "#1f3a5f", when: notes, value: "備考" }
+  - { type: text, id: notes, below: notes_label, at: [20, 1.5], size: 9, width: 90, value: "{{notes}}" }

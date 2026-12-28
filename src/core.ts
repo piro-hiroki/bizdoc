@@ -8,7 +8,7 @@ import { NodeCompiler } from '@myriaddreamin/typst-ts-node-compiler';
 import type { Issue, Kind, KindFactory } from './types.ts';
 import { layoutSchema, pageSize } from './layout.ts';
 import { toTypst } from './engine.ts';
-import invoice from './kinds/invoice.ts';
+import { invoice, estimate, delivery } from './kinds/invoice.ts';
 import receipt from './kinds/receipt.ts';
 
 z.config(z.locales.ja());
@@ -28,7 +28,7 @@ export type Options = { as?: string; layout?: string; grid?: boolean; kindsDir?:
 
 /** 組み込みの型と、kinds/ に置かれた利用者の型を集める */
 export async function loadKinds(dir = resolve('kinds')): Promise<Map<string, Kind>> {
-  const kinds = new Map<string, Kind>([invoice, receipt].map((k) => [k.name, k]));
+  const kinds = new Map<string, Kind>([invoice, estimate, delivery, receipt].map((k) => [k.name, k]));
   if (existsSync(dir)) {
     for (const f of readdirSync(dir).filter((f) => /\.(ts|js|mjs)$/.test(f)).sort()) {
       const mod = await import(pathToFileURL(join(dir, f)).href);
@@ -39,6 +39,10 @@ export async function loadKinds(dir = resolve('kinds')): Promise<Map<string, Kin
   }
   return kinds;
 }
+
+const LAYOUT_DIR = fileURLToPath(new URL('./layouts/', import.meta.url));
+export const listLayouts = () => readdirSync(LAYOUT_DIR).filter((f) => f.endsWith('.yaml')).map((f) => f.replace(/\.yaml$/, '')).sort();
+const builtinLayout = (name: string) => (/^[\w-]+$/.test(name) ? join(LAYOUT_DIR, `${name}.yaml`) : null);
 
 const zodIssues = (err: z.ZodError, prefix = ''): Issue[] =>
   err.issues.map((i) => ({ level: 'error' as const, path: prefix + i.path.join('.') || '(全体)', message: i.message }));
@@ -70,11 +74,15 @@ export async function run(file: string, opts: Options = {}): Promise<Result> {
   if (issues.some((i) => i.level === 'error')) return { ok: false, kind: kind.name, issues };
 
   // 配置: コマンドの指定 > データの layout: > 型の標準
+  // 名前だけ（classic など）なら組み込みの配置、それ以外はファイルのパスとして読む
   const layoutPath = opts.layout
-    ? resolve(opts.layout)
+    ? builtinLayout(opts.layout) ?? resolve(opts.layout)
     : layoutInData
-      ? resolve(dirname(dataPath), layoutInData)
+      ? builtinLayout(layoutInData) ?? resolve(dirname(dataPath), layoutInData)
       : kind.layout instanceof URL ? fileURLToPath(kind.layout) : resolve(kind.layout);
+  if (!existsSync(layoutPath)) {
+    return { ok: false, kind: kind.name, issues: [{ level: 'error', path: 'layout', message: `配置ファイルがありません: ${layoutPath}`, hint: `組み込みの配置: ${listLayouts().join(', ')}` }] };
+  }
   const layoutParsed = layoutSchema.safeParse(parseYaml(readFileSync(layoutPath, 'utf8')));
   if (!layoutParsed.success) return { ok: false, kind: kind.name, issues: zodIssues(layoutParsed.error, 'layout:') };
   const layout = layoutParsed.data;

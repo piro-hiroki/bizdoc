@@ -1,0 +1,23 @@
+# 見本の見積書。すべて架空。
+type: estimate
+number: "Q-2026-031"
+issued: 2026-12-29
+valid_until: 2027-01-31
+lead_time: ご発注から3週間
+subject: コーポレートサイト制作
+to: { name: 株式会社サンプル商事, honorific: 御中 }
+issuer: &issuer
+  name: 見本テック合同会社
+  registration_number: T1234567890123
+  postal: 100-0000
+  address: 東京都千代田区見本町1-2-3 見本ビル4F
+  tel: 03-0000-0000
+  email: billing@example.com
+  logo: assets/logo.svg
+  stamp: assets/stamp.svg
+items:
+  - { name: 設計・ワイヤーフレーム, qty: 1, unit: 式, unit_price: 80000 }
+  - { name: デザイン（トップ＋下層5ページ）, qty: 6, unit: ページ, unit_price: 30000 }
+  - { name: 実装・公開作業, qty: 1, unit: 式, unit_price: 120000 }
+  - { name: 初回お取引値引き, qty: 1, unit: 式, unit_price: -20000 }
+notes: 写真・原稿はご支給をお願いいたします。修正は2回まで含みます。

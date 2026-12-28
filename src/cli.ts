@@ -1,11 +1,10 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
-import { writeFileSync, mkdirSync, mkdtempSync, renameSync, readdirSync } from 'node:fs';
-import { dirname, resolve, basename, extname, join } from 'node:path';
-import { tmpdir } from 'node:os';
-import { spawnSync } from 'node:child_process';
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { dirname, resolve, basename, extname } from 'node:path';
 import { z } from 'zod';
-import { run, loadKinds } from './core.ts';
+import { run, loadKinds, listLayouts } from './core.ts';
+import { toPng } from './png.ts';
 import { layoutSchema } from './layout.ts';
 import type { Issue } from './types.ts';
 
@@ -17,11 +16,12 @@ const HELP = `chohyo — 帳票（請求書・領収書など）をテキスト�
   chohyo lint <data.yaml>      検査だけする
   chohyo schema <型|layout>    データ（または配置ファイル）の JSON Schema を出す
   chohyo kinds                 使える型の一覧
+  chohyo layouts               組み込みの配置（デザイン）の一覧
 
 オプション:
   -o, --out <file>     出力先（既定: out/<データ名>.pdf）
       --as <型>        データの type を読み替える（請求書のデータから領収書を出す など）
-      --layout <file>  配置ファイルを差し替える
+      --layout <名前|file>  配置を差し替える（classic などの名前か、ファイル）
       --grid           10mm の方眼を重ねる
       --kinds <dir>    利用者の型を置いたフォルダ（既定: ./kinds）
       --json           結果を JSON で出す（エージェント向け）
@@ -48,17 +48,6 @@ function printIssues(issues: Issue[]) {
   }
 }
 
-/** PDF の1ページ目を PNG にする。macOS の Quick Look を使う（ほかの OS では null） */
-function toPng(pdfPath: string, pngPath: string): boolean {
-  if (process.platform !== 'darwin') return false;
-  const tmp = mkdtempSync(join(tmpdir(), 'chohyo-'));
-  const r = spawnSync('qlmanage', ['-t', '-s', '1600', '-o', tmp, pdfPath], { stdio: 'ignore' });
-  const made = readdirSync(tmp).find((f) => f.endsWith('.png'));
-  if (r.status !== 0 || !made) return false;
-  renameSync(join(tmp, made), pngPath);
-  return true;
-}
-
 async function main(): Promise<number> {
   if (o.help || !cmd) {
     console.log(HELP);
@@ -68,6 +57,11 @@ async function main(): Promise<number> {
   if (cmd === 'kinds') {
     const kinds = await loadKinds(o.kinds && resolve(o.kinds));
     for (const k of kinds.values()) console.log(`${k.name}\t${k.title}`);
+    return 0;
+  }
+
+  if (cmd === 'layouts') {
+    for (const l of listLayouts()) console.log(l);
     return 0;
   }
 

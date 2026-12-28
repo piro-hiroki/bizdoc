@@ -1,4 +1,4 @@
-# 請求書の標準配置。単位は mm、原点は用紙の左上。
+# 標準の配置（請求書・見積書・納品書で共有）。単位は mm、原点は用紙の左上。
 page: A4
 size: 9.5
 elements:
@@ -9,16 +9,23 @@ elements:
   # 宛先
   - { type: text, at: [20, 40], size: 14, value: "{{to.name}} {{to.honorific}}" }
   - { type: line, from: [20, 48], to: [105, 48], stroke: 0.6 }
-  - { type: text, at: [20, 53], size: 9, value: "下記の通りご請求申し上げます。" }
+  - { type: text, at: [20, 53], size: 9, value: "{{greeting}}" }
 
   # 請求金額
   - { type: rect, at: [20, 61], size: [85, 13], stroke: 0, fill: "#f2f2f2", radius: 1.5 }
-  - { type: text, at: [24, 65.5], size: 9.5, value: "ご請求金額（税込）" }
+  - { type: text, at: [24, 65.5], size: 9.5, value: "{{amount_label}}" }
   - { type: text, at: [101, 63.5], align: right, size: 17, weight: bold, value: "{{total | yen}}" }
-  - { type: text, at: [20, 79], size: 9, color: "#555555", when: subject, value: "件名" }
-  - { type: text, at: [42, 79], size: 9, value: "{{subject}}" }
-  - { type: text, at: [20, 84.5], size: 9, color: "#555555", when: due, value: "お支払期限" }
-  - { type: text, at: [42, 84.5], size: 9, value: "{{due | date}}" }
+  - type: table
+    at: [20, 77.5]
+    width: 85
+    size: 9
+    source: meta
+    header: false
+    style: none
+    inset: [0, 1.2]
+    columns:
+      - { value: "{{label}}", width: 22, color: "#555555" }
+      - { value: "{{value}}" }
 
   # 発行者（ロゴ → 社名 → 連絡先、社名の右端に印影を重ねる）
   - { type: image, at: [125, 44], width: 12, src: "{{issuer.logo}}" }

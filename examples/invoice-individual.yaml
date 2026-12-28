@@ -1,0 +1,22 @@
+# 個人事業主が個人宛に出す見本。税込の単価・ロゴなし・印影なし・登録番号なし。すべて架空。
+type: invoice
+number: "24"
+issued: 2026-12-29
+delivered: 2026-12-20
+due: 2027-01-15
+subject: 出張撮影
+tax_mode: inclusive
+to: { name: 見本 花子, honorific: 様 }
+issuer:
+  name: 見本写真事務所　見本 太郎
+  postal: 100-0000
+  address: 東京都千代田区見本町4-5-6
+  email: taro@example.com
+items:
+  - { name: 出張撮影（2時間）, qty: 1, unit: 式, unit_price: 33000 }
+  - { name: データ納品（50カット・補正込み）, qty: 1, unit: 式, unit_price: 11000 }
+  - { name: 交通費, qty: 1, unit: 式, unit_price: 1320 }
+bank: |
+  見本銀行 見本支店（002）
+  普通 7654321
+  ミホン タロウ
