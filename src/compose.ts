@@ -1,0 +1,116 @@
+// コア。ファイルも OS も触らない（Node でもブラウザでも同じものを使う）。
+//   データ + 配置 → 検査 → 計算 → Typst のソース
+import { z } from 'zod';
+import type { Issue, Kind } from './types.ts';
+import { layoutSchema, pageSize } from './layout.ts';
+import type { Layout } from './layout.ts';
+import { toTypst } from './engine.ts';
+
+z.config(z.locales.ja());
+
+export type Box = { id: string; type: string; x: number; y: number; w: number; h: number };
+
+export type ComposeInput = {
+  /** 書類の中身（YAML / JSON を読んだもの）。layout: を含んでよい */
+  data: Record<string, unknown>;
+  /** 配置の指定。組み込みの名前か、配置そのもの。データの layout: より優先 */
+  layout?: unknown;
+  /** データの type を読み替える */
+  as?: string;
+  grid?: boolean;
+};
+
+export type Env = {
+  kinds: Map<string, Kind>;
+  /** 配置の参照（名前・パス・URL）を、読み込んだ配置に変える。見つからなければ undefined */
+  loadLayout: (ref: string | URL) => unknown | undefined;
+  layoutNames: () => string[];
+};
+
+export type Composed = {
+  ok: boolean;
+  kind?: string;
+  issues: Issue[];
+  /** Typst のソース */
+  source?: string;
+  /** 画像の参照。src はデータや配置に書かれたパス、path は Typst 側の仮想パス */
+  assets?: { src: string; path: string }[];
+  page?: [number, number];
+};
+
+const zodIssues = (err: z.ZodError, prefix = ''): Issue[] =>
+  err.issues.map((i) => ({ level: 'error' as const, path: prefix + i.path.join('.') || '(全体)', message: i.message }));
+
+export function compose(input: ComposeInput, env: Env): Composed {
+  const { layout: layoutInData, ...data } = input.data as Record<string, any>;
+  if (input.as) data.type = input.as;
+  const typeName = data.type ?? 'custom';
+
+  const kind = env.kinds.get(typeName);
+  if (!kind) {
+    return { ok: false, issues: [{ level: 'error', path: 'type', message: `知らない型です: ${typeName}`, hint: `使える型: ${[...env.kinds.keys()].join(', ')}` }] };
+  }
+
+  let parsed = kind.schema.safeParse(data);
+  // --as で読み替えたときだけ、読み替え先に無い項目（請求書の due や bank など）を落として通す
+  if (!parsed.success && input.as) {
+    for (const i of parsed.error.issues) {
+      if (i.code === 'unrecognized_keys' && i.path.length === 0) for (const k of i.keys) delete data[k];
+    }
+    parsed = kind.schema.safeParse(data);
+  }
+  if (!parsed.success) return { ok: false, kind: kind.name, issues: zodIssues(parsed.error) };
+
+  const computed = kind.compute?.(parsed.data) ?? {};
+  const ctx = { ...(parsed.data as object), ...computed };
+  const issues = kind.lint?.(parsed.data, computed) ?? [];
+  if (issues.some((i) => i.level === 'error')) return { ok: false, kind: kind.name, issues };
+  const fail = (path: string, message: string, hint?: string): Composed => ({
+    ok: false, kind: kind.name, issues: [...issues, { level: 'error', path, message, hint }],
+  });
+
+  // 配置: 呼び出し側の指定 > データの layout: > 型の標準
+  const ref = input.layout ?? layoutInData ?? kind.layout;
+  if (ref == null) return fail('layout', 'この書類には配置の指定が要ります', `データに layout: を書く。組み込みの配置: ${env.layoutNames().join(', ')}`);
+  const raw = typeof ref === 'string' || ref instanceof URL ? env.loadLayout(ref) : ref;
+  if (raw === undefined) return fail('layout', `配置が見つかりません: ${ref}`, `組み込みの配置: ${env.layoutNames().join(', ')}`);
+  const layoutParsed = layoutSchema.safeParse(raw);
+  if (!layoutParsed.success) return { ok: false, kind: kind.name, issues: [...issues, ...zodIssues(layoutParsed.error, 'layout:')] };
+  const layout: Layout = layoutParsed.data;
+
+  const assets: { src: string; path: string }[] = [];
+  const asset = (src: string) => {
+    let a = assets.find((x) => x.src === src);
+    if (!a) {
+      const ext = /\.[A-Za-z0-9]+$/.exec(src)?.[0] ?? '';
+      a = { src, path: `/bizdoc-asset-${assets.length}${ext}` };
+      assets.push(a);
+    }
+    return a.path;
+  };
+
+  try {
+    const source = toTypst(layout, ctx, { grid: input.grid, asset });
+    return { ok: true, kind: kind.name, issues, source, assets, page: pageSize(layout) };
+  } catch (e) {
+    return fail('layout', (e as Error).message);
+  }
+}
+
+/** 組んだ結果の実測位置から、用紙からのはみ出しを注意として返す（boxes は丸める） */
+export function checkBoxes(boxes: Box[], [W, H]: [number, number]): Issue[] {
+  const r = (n: number) => Math.round(n * 10) / 10;
+  const issues: Issue[] = [];
+  for (const b of boxes) {
+    Object.assign(b, { x: r(b.x), y: r(b.y), w: r(b.w), h: r(b.h) });
+    if (b.x < 0 || b.y < 0 || b.x + b.w > W || b.y + b.h > H) {
+      issues.push({
+        level: 'warning',
+        path: `layout:${b.id}`,
+        message: `要素 ${b.id} が用紙（${W}×${H}mm）からはみ出しています: x=${b.x} y=${b.y} 幅=${b.w} 高さ=${b.h}`,
+        hint: '位置をずらすか、width を付けて折り返すか、size を下げる',
+      });
+    }
+  }
+  return issues;
+}

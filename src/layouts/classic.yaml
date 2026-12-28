@@ -1,6 +1,6 @@
 # 伝統型。明朝体・罫線の表・枠つきの金額欄。請求書・見積書・納品書で共有。
 page: A4
-font: [Hiragino Mincho ProN, Noto Serif CJK JP, Yu Mincho]
+font: [Hiragino Mincho ProN, Noto Serif JP, Noto Serif CJK JP, Yu Mincho]
 size: 9.5
 elements:
   - { type: text, at: [105, 15], align: center, size: 22, weight: bold, value: "{{title}}" }

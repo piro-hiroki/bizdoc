@@ -26,7 +26,7 @@ function textExpr(value: string, o: { size?: number; weight?: string; color?: st
 
 export type BuildOptions = {
   grid?: boolean;
-  /** 画像のパスを、Typst から読める仮想パスに変える */
+  /** 画像の参照（データや配置に書かれたパス）を、Typst から読める仮想パスに変える */
   asset: (src: string) => string;
 };
 

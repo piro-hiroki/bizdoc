@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { computeCommerce } from '../src/kinds/commerce.ts';
 import { render } from '../src/template.ts';
-import { run, listLayouts } from '../src/core.ts';
+import { run, listLayouts } from '../src/node.ts';
 
 const base = { number: '1', issued: '2026-12-29', to: { name: 'A', honorific: '御中' }, issuer: { name: 'B' } };
 

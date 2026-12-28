@@ -8,11 +8,11 @@ const schema = z.strictObject({
   proviso: z.string().optional().describe('但し書き（例: アプリ改修費として）。省くと件名から作る'),
 });
 
-const receipt: Kind = {
+export const receipt: Kind = {
   name: 'receipt',
   title: '領収書',
   schema,
-  layout: new URL('../layouts/receipt.yaml', import.meta.url),
+  layout: 'receipt',
   compute: (d) => ({
     title: '領収書',
     ...computeCommerce(d),
@@ -26,4 +26,3 @@ const receipt: Kind = {
     return issues;
   },
 };
-export default receipt;

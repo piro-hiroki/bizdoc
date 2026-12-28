@@ -1,0 +1,31 @@
+# 送付状の配置。型を持たない書類は、データの項目名をそのまま {{...}} で参照する。
+page: A4
+size: 10.5
+elements:
+  - { type: text, at: [185, 25], align: right, value: "{{date | date}}" }
+  - { type: text, at: [25, 40], size: 13, value: "{{to.company}}" }
+  - { type: text, at: [25, 48], size: 13, value: "{{to.person}}" }
+
+  - { type: text, at: [185, 62], align: right, size: 11, weight: bold, value: "{{from.company}}" }
+  - { type: text, at: [185, 69], align: right, size: 9, value: "{{from.address}}" }
+  - { type: text, at: [185, 74], align: right, size: 9, value: "TEL {{from.tel}}" }
+  - { type: text, at: [185, 79], align: right, size: 9, value: "担当　{{from.person}}" }
+  - { type: image, at: [168, 55], width: 18, src: "{{from.stamp}}" }
+
+  - { type: text, at: [105, 100], align: center, size: 16, weight: bold, value: "{{title}}" }
+  - { type: text, id: body, at: [25, 118], width: 160, value: "{{body}}" }
+  - { type: text, id: closing, below: body, at: [185, 4], align: right, value: "{{closing}}" }
+
+  - { type: text, id: ki, below: closing, at: [105, 10], align: center, value: "記" }
+  - type: table
+    id: list
+    below: ki
+    at: [45, 6]
+    width: 120
+    source: enclosures
+    style: grid
+    header_fill: "#f2f2f2"
+    columns:
+      - { header: 書類, value: "{{name}}" }
+      - { header: 部数, value: "{{count}}", width: 24, align: center }
+  - { type: text, below: list, at: [185, 8], align: right, value: "以上" }

@@ -15,8 +15,8 @@ export type Kind = {
   /** 人が読む名前（例: 請求書） */
   title: string;
   schema: z.ZodType;
-  /** 標準の配置ファイル */
-  layout: string | URL;
+  /** 標準の配置。組み込みの配置の名前（standard など）か、配置ファイルの URL（Node のみ）。無ければデータ側で指定する */
+  layout?: string | URL;
   /** 自動計算。返した値はテンプレートから {{...}} で読める */
   compute?: (data: any) => Record<string, unknown>;
   /** 書類の決まりごとの検査 */

@@ -1,0 +1,23 @@
+# 型を作らずに組む見本（送付状）。type を書かなければ「自由な書類」として扱われ、
+# 項目は自由、配置は layout: で渡す。計算と検査はしない。すべて架空。
+layout: ./cover-letter.layout.yaml
+date: 2026-12-29
+to:
+  company: 株式会社サンプル商事
+  person: 経理部 ご担当者様
+from:
+  company: 見本テック合同会社
+  person: 見本 花子
+  address: 〒100-0000 東京都千代田区見本町1-2-3 見本ビル4F
+  tel: 03-0000-0000
+  stamp: assets/stamp.svg
+title: 書類送付のご案内
+body: |
+  拝啓　時下ますますご清栄のこととお慶び申し上げます。
+  平素は格別のお引き立てを賜り、厚く御礼申し上げます。
+  下記の書類をお送りいたしますので、ご査収くださいますようお願い申し上げます。
+closing: 敬具
+enclosures:
+  - { name: 請求書（No. 2026-012）, count: 1部 }
+  - { name: 納品書（No. D-2026-044）, count: 1部 }
+  - { name: 作業報告書, count: 1部 }

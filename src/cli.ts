@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve, basename, extname } from 'node:path';
 import { z } from 'zod';
-import { run, loadKinds, listLayouts } from './core.ts';
+import { run, loadKinds, listLayouts } from './node.ts';
 import { toPng } from './png.ts';
 import { layoutSchema } from './layout.ts';
 import type { Issue } from './types.ts';
@@ -82,7 +82,7 @@ async function main(): Promise<number> {
   }
 
   const result = await run(target, { as: o.as, layout: o.layout, grid: o.grid, kindsDir: o.kinds && resolve(o.kinds) });
-  const { pdf, svg, ...report } = result;
+  const { pdf, ...report } = result;
   let output: string | undefined;
 
   if (result.ok && pdf && cmd !== 'lint') {

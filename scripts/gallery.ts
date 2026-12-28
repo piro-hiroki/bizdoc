@@ -3,7 +3,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { NodeCompiler } from '@myriaddreamin/typst-ts-node-compiler';
-import { run } from '../src/core.ts';
+import { run } from '../src/node.ts';
 import { toPng } from '../src/png.ts';
 
 const ex = resolve(import.meta.dirname, '../examples');
