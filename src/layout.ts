@@ -57,10 +57,11 @@ const table = z.object({
   ...common,
   at: point,
   width: z.number(),
-  source: z.string().describe('行の配列があるデータ項目（例: lines）'),
+  source: z.string().optional().describe('行の配列があるデータ項目（例: lines）。rows を直接書くなら不要'),
+  rows: z.array(z.array(z.string())).optional().describe('セルの文字列を直接書く（コードから組むとき用）'),
   columns: z.array(z.object({
     header: z.string().optional(),
-    value: z.string().describe('行の項目を {{name}} で差し込む'),
+    value: z.string().optional().describe('行の項目を {{name}} で差し込む（source を使うとき）'),
     width: z.number().optional().describe('mm。省くと残りを分け合う'),
     align: align.optional(),
     color: color.optional(),
@@ -83,6 +84,7 @@ export const layoutSchema = z.object({
   orientation: z.enum(['portrait', 'landscape']).default('portrait'),
   font: z.union([z.string(), z.array(z.string())]).optional(),
   size: z.number().default(10),
+  literal: z.boolean().optional().describe('true なら {{...}} の差し込みをしない（コードから組んだ配置。値はそのまま出る）'),
   flow_margin: z.tuple([z.number(), z.number()]).default([20, 20]).describe('flow の表が使う範囲 [続きのページの上端, 下端からの余白] mm'),
   elements: z.array(element),
 });

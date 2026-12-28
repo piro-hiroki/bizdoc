@@ -6,12 +6,9 @@
 //   流し込み … flow: true の表と、それに below でつながる要素。表は改ページし、つながる要素は表の最後に付いて動く
 import type { Layout, Element } from './layout.ts';
 import { pageSize } from './layout.ts';
-import { render, truthy, lookup } from './template.ts';
+import { render as renderTemplate, truthy, lookup, PAGE, PAGES } from './template.ts';
 
 const DEFAULT_FONTS = ['Hiragino Sans', 'Noto Sans CJK JP', 'Noto Sans JP', 'Yu Gothic', 'BIZ UDPGothic'];
-// ページ番号は組んでみないと決まらないので、目印を差し込んでおいて Typst 側で数える
-const PAGE = '\u0001';
-const PAGES = '\u0002';
 const PAGE_CTX = { page: PAGE, pages: PAGES };
 
 const str = (v: string) => `"${v.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
@@ -36,9 +33,11 @@ function textExpr(value: string, o: { size?: number; weight?: string; color?: st
   return `text(${[...args, body(value)].join(', ')})`;
 }
 
-function tableExpr(el: Extract<Element, { type: 'table' }>, id: string, ctx: unknown[]): string {
-  const rows = lookup(el.source, ...ctx);
-  if (!Array.isArray(rows)) throw new Error(`表 ${id}: source: ${el.source} が配列ではありません`);
+type Render = (tpl: string, ...scopes: unknown[]) => string;
+
+function tableExpr(el: Extract<Element, { type: 'table' }>, id: string, ctx: unknown[], render: Render): string {
+  const rows = el.rows ?? (el.source ? lookup(el.source, ...ctx) : undefined);
+  if (!Array.isArray(rows)) throw new Error(`表 ${id}: ${el.source ? `source: ${el.source} が配列ではありません` : 'source か rows が要ります'}`);
   const size = { size: el.size };
   const cols = el.columns;
   const cells: string[] = [];
@@ -47,7 +46,7 @@ function tableExpr(el: Extract<Element, { type: 'table' }>, id: string, ctx: unk
   }
   rows.forEach((row, n) => {
     const weight = el.bold_last && n === rows.length - 1 ? 'bold' : undefined;
-    for (const c of cols) cells.push(textExpr(render(c.value, row, ...ctx), { ...size, weight, color: c.color }));
+    cols.forEach((c, i) => cells.push(textExpr(el.rows ? String(row[i] ?? '') : render(c.value ?? '', row, ...ctx), { ...size, weight, color: c.color })));
   });
   const style = el.style ?? 'lines';
   const stroke = style === 'grid' ? `0.4pt + rgb("#999999")` : style === 'lines' ? `(rest: none, bottom: 0.4pt + rgb("#bbbbbb"))` : 'none';
@@ -71,6 +70,8 @@ type Mode = 'fixed' | 'every' | 'after';
 export function toTypst(layout: Layout, data: unknown, opts: BuildOptions): string {
   const [W, H] = pageSize(layout);
   const ctx = [data, PAGE_CTX];
+  // コードから組んだ配置は値が確定済みなので、差し込みをしない（データに {{ が含まれていてもそのまま出す）
+  const render: Render = layout.literal ? (tpl) => String(tpl) : renderTemplate;
   const fonts = layout.font ? [layout.font].flat().concat(DEFAULT_FONTS) : DEFAULT_FONTS;
   const els = layout.elements.map((el, i) => ({ el, id: el.id ?? `e${i}` }));
 
@@ -133,7 +134,7 @@ export function toTypst(layout: Layout, data: unknown, opts: BuildOptions): stri
       if (el.height) args.push(`height: ${mm(el.height)}`);
       content = `image(${args.join(', ')})`;
     } else {
-      content = `block(width: ${mm(el.width)}, ${tableExpr(el, id, ctx)})`;
+      content = `block(width: ${mm(el.width)}, ${tableExpr(el, id, ctx, render)})`;
     }
     const shift = anchor === 'right' ? ` - m_${v}.width` : anchor === 'center' ? ` - m_${v}.width / 2` : '';
     // 記録する位置は用紙の座標。流し込みの要素は、組んだあとの実際のページと位置を取る
@@ -171,7 +172,7 @@ export function toTypst(layout: Layout, data: unknown, opts: BuildOptions): stri
       // 1ページ目の固定の要素は、表の開始位置までの高さを持つ箱の中に置く
       `#block(width: 100%, height: ${mm(t.at[1] - top)}, context {`, ...fixed, '})',
       `#context [#metadata((id: ${str(flow.id)}, type: "table", page: here().page(), x: ${t.at[0]}, y: here().position().y.mm(), w: ${t.width}, flow: true)) <bizdoc-box>]`,
-      `#block(width: ${mm(t.at[0] + t.width)}, inset: (left: ${mm(t.at[0])}), ${tableExpr(t, flow.id, ctx)})`,
+      `#block(width: ${mm(t.at[0] + t.width)}, inset: (left: ${mm(t.at[0])}), ${tableExpr(t, flow.id, ctx, render)})`,
     );
     if (after.length) {
       // 表につながる要素は、ひとかたまりで動かす（ページの終わりに入らなければ、まとめて次のページへ）

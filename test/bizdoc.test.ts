@@ -95,3 +95,25 @@ test('プレビューはページごとの PNG になる', async () => {
   assert.equal(pngs.length, r.pages);
   assert.ok(pngs.every((p) => p.subarray(1, 4).toString() === 'PNG'));
 });
+
+test('コードで定義した書類: 計算結果が配置に渡り、値の {{ はそのまま出る', async () => {
+  const { defineDoc, el, render, z } = await import('../src/index.ts');
+  const doc = defineDoc({
+    schema: z.object({ name: z.string(), items: z.array(z.object({ label: z.string(), price: z.number() })) }),
+    compute: (d) => ({ total: d.items.reduce((a, i) => a + i.price, 0) }),
+    layout: (d, c) => ({
+      elements: [
+        el.text([20, 20], d.name, { id: 'name' }),
+        c.total > 1000 && el.text([20, 30], 'high', { id: 'high' }),
+        c.total > 100 && el.text([20, 30], `total ${c.total}`, { id: 'total' }),
+        el.table([20, 40], 100, d.items, [{ header: 'L', value: (i) => i.label }, { header: 'P', value: (i) => i.price, align: 'right' }], { id: 'items' }),
+      ],
+    }),
+  });
+  const r = await render(doc, { name: '{{name}}', items: [{ label: 'a', price: 300 }, { label: 'b', price: 200 }] });
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.issues, []);
+  assert.deepEqual(r.boxes!.map((b) => b.id), ['name', 'total', 'items']);
+  const bad = await render(doc, { name: 'x', items: [{ label: 'a', price: '300' as unknown as number }] });
+  assert.equal(bad.ok, false);
+});

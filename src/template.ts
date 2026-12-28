@@ -1,10 +1,17 @@
 // {{path}} と {{path | filter}} を差し込む小さなテンプレート。
 
+// ページ番号は組んでみないと決まらないので、目印を差し込んでおいて Typst 側で数える
+export const PAGE = '\u0001';
+export const PAGES = '\u0002';
+
 const filters: Record<string, (v: unknown) => string> = {
-  yen: (v) => (v === '' || v == null ? '' : `¥${Number(v).toLocaleString('ja-JP')}`),
-  num: (v) => (v === '' || v == null ? '' : Number(v).toLocaleString('ja-JP')),
+  yen: (v) => formatYen(v),
+  num: (v) => formatNum(v),
   date: (v) => formatDate(v),
 };
+
+export const formatYen = (v: unknown) => (v === '' || v == null ? '' : `¥${Number(v).toLocaleString('ja-JP')}`);
+export const formatNum = (v: unknown) => (v === '' || v == null ? '' : Number(v).toLocaleString('ja-JP'));
 
 export function formatDate(v: unknown): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v ?? ''));

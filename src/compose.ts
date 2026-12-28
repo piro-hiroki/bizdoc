@@ -18,6 +18,8 @@ export type ComposeInput = {
   layout?: unknown;
   /** データの type を読み替える */
   as?: string;
+  /** 型を直接渡す（defineDoc で作った書類）。データの type は見ない */
+  kind?: Kind;
   grid?: boolean;
 };
 
@@ -47,7 +49,7 @@ export function compose(input: ComposeInput, env: Env): Composed {
   if (input.as) data.type = input.as;
   const typeName = data.type ?? 'custom';
 
-  const kind = env.kinds.get(typeName);
+  const kind = input.kind ?? env.kinds.get(typeName);
   if (!kind) {
     return { ok: false, issues: [{ level: 'error', path: 'type', message: `知らない型です: ${typeName}`, hint: `使える型: ${[...env.kinds.keys()].join(', ')}` }] };
   }
@@ -73,7 +75,14 @@ export function compose(input: ComposeInput, env: Env): Composed {
   // 配置: 呼び出し側の指定 > データの layout: > 型の標準
   const ref = input.layout ?? layoutInData ?? kind.layout;
   if (ref == null) return fail('layout', 'この書類には配置の指定が要ります', `データに layout: を書く。組み込みの配置: ${env.layoutNames().join(', ')}`);
-  const raw = typeof ref === 'string' || ref instanceof URL ? env.loadLayout(ref) : ref;
+  let raw: unknown;
+  try {
+    raw = typeof ref === 'function'
+      ? literalLayout(ref(parsed.data, computed))
+      : typeof ref === 'string' || ref instanceof URL ? env.loadLayout(ref) : ref;
+  } catch (e) {
+    return fail('layout', `配置を作る関数が失敗しました: ${(e as Error).message}`);
+  }
   if (raw === undefined) return fail('layout', `配置が見つかりません: ${ref}`, `組み込みの配置: ${env.layoutNames().join(', ')}`);
   const layoutParsed = layoutSchema.safeParse(raw);
   if (!layoutParsed.success) return { ok: false, kind: kind.name, issues: [...issues, ...zodIssues(layoutParsed.error, 'layout:')] };
@@ -96,6 +105,11 @@ export function compose(input: ComposeInput, env: Env): Composed {
   } catch (e) {
     return fail('layout', (e as Error).message);
   }
+}
+
+/** 関数が返した配置: 空の要素（条件で外したもの）を除き、入れ子の配列を平らにして、差し込みなしの印を付ける */
+function literalLayout(l: any): unknown {
+  return { ...l, literal: true, elements: (l?.elements ?? []).flat(Infinity).filter(Boolean) };
 }
 
 /** 組んだ結果の実測位置から、用紙からのはみ出しを注意として返す（boxes は丸める） */

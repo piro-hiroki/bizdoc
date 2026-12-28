@@ -3,12 +3,13 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, resolve, join, isAbsolute } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parse as parseYaml } from 'yaml';
-import { z } from 'zod';
 import { NodeCompiler } from '@myriaddreamin/typst-ts-node-compiler';
 import type { Issue, Kind, KindFactory } from './types.ts';
 import { compose, checkBoxes } from './compose.ts';
 import type { Box } from './compose.ts';
 import { builtinKinds } from './kinds/index.ts';
+import * as defineApi from './define.ts';
+import { renderPngs } from './png.ts';
 
 export type { Box };
 export type Result = {
@@ -22,7 +23,16 @@ export type Result = {
   /** 全ページを縦に並べた SVG（PNG にするときの元） */
   svg?: string;
 };
-export type Options = { as?: string; layout?: string; grid?: boolean; kindsDir?: string };
+export type Options = {
+  as?: string;
+  layout?: string;
+  grid?: boolean;
+  kindsDir?: string;
+  /** 画像や配置ファイルの相対パスを、どこから見るか（既定: データのファイルの場所 / 作業フォルダ） */
+  baseDir?: string;
+  /** 型を直接渡す（defineDoc で作った書類） */
+  kind?: Kind;
+};
 
 const LAYOUT_DIR = fileURLToPath(new URL('./layouts/', import.meta.url));
 export const listLayouts = () => readdirSync(LAYOUT_DIR).filter((f) => f.endsWith('.yaml')).map((f) => f.replace(/\.yaml$/, '')).sort();
@@ -33,7 +43,7 @@ export async function loadKinds(dir = resolve('kinds')): Promise<Map<string, Kin
   if (existsSync(dir)) {
     for (const f of readdirSync(dir).filter((f) => /\.(ts|js|mjs)$/.test(f)).sort()) {
       const mod = await import(pathToFileURL(join(dir, f)).href);
-      const kind: Kind = typeof mod.default === 'function' ? (mod.default as KindFactory)({ z }) : mod.default;
+      const kind: Kind = typeof mod.default === 'function' ? (mod.default as KindFactory)(defineApi) : mod.default;
       if (!kind?.name || !kind.schema) throw new Error(`${f}: 型の定義に name / schema が要ります`);
       kinds.set(kind.name, kind);
     }
@@ -41,10 +51,28 @@ export async function loadKinds(dir = resolve('kinds')): Promise<Map<string, Kin
   return kinds;
 }
 
+/** YAML のファイルから組む */
 export async function run(file: string, opts: Options = {}): Promise<Result> {
   const dataPath = resolve(file);
-  const dataDir = dirname(dataPath);
-  const data = parseYaml(readFileSync(dataPath, 'utf8')) ?? {};
+  return runData(parseYaml(readFileSync(dataPath, 'utf8')) ?? {}, { baseDir: dirname(dataPath), ...opts });
+}
+
+/**
+ * コードから組む。defineDoc で作った書類と、そのデータを渡す。
+ *   const r = await render(report, { ... });
+ *   writeFileSync('report.pdf', r.pdf!);
+ */
+export async function render<S extends import('zod').ZodType>(
+  doc: Kind & { schema: S },
+  data: import('zod').input<S>,
+  opts: Omit<Options, 'kind' | 'as'> = {},
+): Promise<Result & { pngs: (width?: number) => Buffer[] }> {
+  const r = await runData(data as Record<string, unknown>, { ...opts, kind: doc });
+  return { ...r, pngs: (width) => (r.svg ? renderPngs(r.svg, r.pages!, width) : []) };
+}
+
+export async function runData(data: Record<string, unknown>, opts: Options = {}): Promise<Result> {
+  const dataDir = resolve(opts.baseDir ?? '.');
   const kinds = await loadKinds(opts.kindsDir);
 
   // 配置の参照を読む。名前だけなら組み込み、それ以外はファイル。画像を探すために場所も覚える
@@ -60,7 +88,7 @@ export async function run(file: string, opts: Options = {}): Promise<Result> {
 
   const composed = compose(
     // コマンドで渡した配置のパスは、データではなく作業フォルダから見る
-    { data, as: opts.as, grid: opts.grid, layout: opts.layout && (loadLayout(opts.layout, process.cwd()) ?? opts.layout) },
+    { data, as: opts.as, kind: opts.kind, grid: opts.grid, layout: opts.layout && (loadLayout(opts.layout, process.cwd()) ?? opts.layout) },
     { kinds, loadLayout, layoutNames: listLayouts },
   );
   const { ok, kind, issues } = composed;
