@@ -8,15 +8,15 @@ import { toPng } from './png.ts';
 import { layoutSchema } from './layout.ts';
 import type { Issue } from './types.ts';
 
-const HELP = `chohyo — 帳票（請求書・領収書など）をテキストから PDF にする
+const HELP = `bizdoc — 帳票（請求書・領収書など）をテキストから PDF にする
 
 使い方:
-  chohyo build <data.yaml>     PDF を出す
-  chohyo preview <data.yaml>   PNG を出す（目で確かめる用）
-  chohyo lint <data.yaml>      検査だけする
-  chohyo schema <型|layout>    データ（または配置ファイル）の JSON Schema を出す
-  chohyo kinds                 使える型の一覧
-  chohyo layouts               組み込みの配置（デザイン）の一覧
+  bizdoc build <data.yaml>     PDF を出す
+  bizdoc preview <data.yaml>   PNG を出す（目で確かめる用）
+  bizdoc lint <data.yaml>      検査だけする
+  bizdoc schema <型|layout>    データ（または配置ファイル）の JSON Schema を出す
+  bizdoc kinds                 使える型の一覧
+  bizdoc layouts               組み込みの配置（デザイン）の一覧
 
 オプション:
   -o, --out <file>     出力先（既定: out/<データ名>.pdf）

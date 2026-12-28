@@ -1,11 +1,11 @@
 {
-  "name": "chohyo",
+  "name": "bizdoc",
   "version": "0.0.1",
   "description": "帳票（請求書・領収書など）をテキストから PDF にする CLI",
   "type": "module",
   "private": true,
   "bin": {
-    "chohyo": "src/cli.ts"
+    "bizdoc": "src/cli.ts"
   },
   "engines": {
     "node": ">=23.6"

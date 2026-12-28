@@ -1,11 +1,11 @@
 ---
-name: chohyo
+name: bizdoc
 description: 請求書・領収書などの定型の書類（帳票）を YAML から PDF にする。「請求書を作って」「領収書を出して」「この書類の配置を直して」「新しい種類の書類を足して」と言われたときに使う。
 ---
 
-# chohyo で書類を作る
+# bizdoc で書類を作る
 
-コマンドは `node <chohyo>/src/cli.ts`。必ず `--json` を付けて結果を読む。
+コマンドは `node <bizdoc>/src/cli.ts`。必ず `--json` を付けて結果を読む。
 
 ## 書類を1通作る
 

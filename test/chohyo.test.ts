@@ -41,7 +41,7 @@ test('請求書のデータから領収書を出せる', async () => {
 });
 
 test('用紙からはみ出した要素を注意として返す', async () => {
-  const layout = join(mkdtempSync(join(tmpdir(), 'chohyo-test-')), 'l.yaml');
+  const layout = join(mkdtempSync(join(tmpdir(), 'bizdoc-test-')), 'l.yaml');
   writeFileSync(layout, 'elements:\n  - { type: text, id: wide, at: [180, 10], value: "{{to.name}} {{to.name}} {{to.name}}" }\n');
   const r = await run('examples/invoice.yaml', { layout });
   assert.equal(r.ok, true);
@@ -49,7 +49,7 @@ test('用紙からはみ出した要素を注意として返す', async () => {
 });
 
 test('項目名の打ち間違いをエラーにする', async () => {
-  const f = join(mkdtempSync(join(tmpdir(), 'chohyo-test-')), 'd.yaml');
+  const f = join(mkdtempSync(join(tmpdir(), 'bizdoc-test-')), 'd.yaml');
   writeFileSync(f, 'type: invoice\nnumber: "1"\nissued: 2026-12-29\nto: { name: A }\nissuer: { name: B, registraton_number: T1234567890123 }\nitems: [{ name: x, unit_price: 1 }]\n');
   const r = await run(f);
   assert.equal(r.ok, false);

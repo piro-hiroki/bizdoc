@@ -1,4 +1,4 @@
-# chohyo（帳票）
+# bizdoc
 
 請求書・領収書などの定型の書類を、テキスト（YAML）から PDF にする CLI。試作段階。
 
@@ -81,7 +81,7 @@ cd examples && node ../src/cli.ts build certificate.yaml
 
 ## AI エージェントから使う
 
-手順は [skills/chohyo/SKILL.md](skills/chohyo/SKILL.md)。`--json` を付けると、検査結果と、
+手順は [skills/bizdoc/SKILL.md](skills/bizdoc/SKILL.md)。`--json` を付けると、検査結果と、
 各要素が実際に占めた位置・大きさ（mm）が返る。
 
 ## まだ無いもの

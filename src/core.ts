@@ -94,7 +94,7 @@ export async function run(file: string, opts: Options = {}): Promise<Result> {
     const found = [dirname(dataPath), dirname(layoutPath)].map((d) => resolve(d, src)).find(existsSync);
     if (!found) throw new Error(`画像が見つかりません: ${src}`);
     if (!assets.has(found)) {
-      const virtual = resolve(`chohyo-asset-${assets.size}${extname(found)}`);
+      const virtual = resolve(`bizdoc-asset-${assets.size}${extname(found)}`);
       compiler.mapShadow(virtual, readFileSync(found));
       assets.set(found, virtual);
     }
@@ -108,7 +108,7 @@ export async function run(file: string, opts: Options = {}): Promise<Result> {
     return { ok: false, kind: kind.name, issues: [...issues, { level: 'error', path: 'layout', message: (e as Error).message }] };
   }
 
-  const mainPath = resolve('chohyo-main.typ');
+  const mainPath = resolve('bizdoc-main.typ');
   compiler.mapShadow(mainPath, Buffer.from(source));
   const compiled = compiler.compile({ mainFilePath: mainPath });
   const doc = compiled.result;
@@ -118,7 +118,7 @@ export async function run(file: string, opts: Options = {}): Promise<Result> {
     return { ok: false, kind: kind.name, issues: [...issues, ...messages.map((m: string) => ({ level: 'error' as const, path: 'layout', message: m }))] };
   }
 
-  const boxes: Box[] = (compiler.query(doc, { selector: '<chohyo-box>' }) as any[]).map((m) => m.value);
+  const boxes: Box[] = (compiler.query(doc, { selector: '<bizdoc-box>' }) as any[]).map((m) => m.value);
   const [W, H] = pageSize(layout);
   const r = (n: number) => Math.round(n * 10) / 10;
   for (const b of boxes) {

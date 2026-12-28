@@ -1,6 +1,6 @@
 // 利用者が足す型の見本: 修了証。
 // 型は「項目の定義・標準の配置・計算・検査」を1ファイルにまとめたもの。
-// chohyo 本体を import しなくて済むよう、zod は引数で受け取る。
+// bizdoc 本体を import しなくて済むよう、zod は引数で受け取る。
 export default ({ z }) => ({
   name: 'certificate',
   title: '修了証',

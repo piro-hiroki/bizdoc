@@ -125,7 +125,7 @@ export function toTypst(layout: Layout, ctx: unknown, opts: BuildOptions): strin
       `  let y_${v} = ${yOf(el.at[1])}`,
       `  let bot_${v} = y_${v} + m_${v}.height`,
       `  place(top + left, dx: x_${v}, dy: y_${v}, c_${v})`,
-      `  [#metadata((id: ${str(id)}, type: ${str(el.type)}, x: x_${v}.mm(), y: y_${v}.mm(), w: m_${v}.width.mm(), h: m_${v}.height.mm())) <chohyo-box>]`,
+      `  [#metadata((id: ${str(id)}, type: ${str(el.type)}, x: x_${v}.mm(), y: y_${v}.mm(), w: m_${v}.width.mm(), h: m_${v}.height.mm())) <bizdoc-box>]`,
     );
   });
 
