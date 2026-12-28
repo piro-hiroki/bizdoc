@@ -117,3 +117,18 @@ test('コードで定義した書類: 計算結果が配置に渡り、値の {{
   const bad = await render(doc, { name: 'x', items: [{ label: 'a', price: '300' as unknown as number }] });
   assert.equal(bad.ok, false);
 });
+
+test('PNG: dpi で大きさが決まり、透明にもできる。SVG はページごとに分かれる', async () => {
+  const { renderPngs, pageSvgs } = await import('../src/png.ts');
+  const r = await run('examples/invoice-multipage.yaml');
+  const size = (png: Buffer) => [png.readUInt32BE(16), png.readUInt32BE(20)];
+  assert.deepEqual(size(renderPngs(r.svg!, r.pages!, { dpi: 72 })[0]), [595, 842]); // A4 は 595×842pt
+  assert.equal(size(renderPngs(r.svg!, r.pages!, { dpi: 144 })[1])[0], 1191);
+  const colorType = (png: Buffer) => png[25]; // 6 = RGBA
+  const clear = renderPngs(r.svg!, r.pages!, { dpi: 72, transparent: true })[0];
+  assert.equal(colorType(clear), 6);
+  assert.notDeepEqual(clear, renderPngs(r.svg!, r.pages!, { dpi: 72 })[0]);
+  const svgs = pageSvgs(r.svg!, r.pages!);
+  assert.equal(svgs.length, r.pages);
+  assert.match(svgs[1], /viewBox="0 841\.8\d* 595\.2\d* 841\.8\d*"/);
+});

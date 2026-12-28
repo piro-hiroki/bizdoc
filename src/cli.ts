@@ -4,22 +4,25 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve, basename, extname } from 'node:path';
 import { z } from 'zod';
 import { run, loadKinds, listLayouts } from './node.ts';
-import { renderPngs } from './png.ts';
+import { renderPngs, pageSvgs } from './png.ts';
 import { layoutSchema } from './layout.ts';
 import type { Issue } from './types.ts';
 
-const HELP = `bizdoc — 帳票（請求書・領収書など）をテキストから PDF にする
+const HELP = `bizdoc — 帳票（請求書・領収書など）をテキストから PDF・PNG・SVG にする
 
 使い方:
-  bizdoc build <data.yaml>     PDF を出す
-  bizdoc preview <data.yaml>   PNG を出す（目で確かめる用）
+  bizdoc build <data.yaml>     PDF を出す（-o の拡張子か --format で PNG・SVG も）
+  bizdoc preview <data.yaml>   PNG を出す（build --format png と同じ）
   bizdoc lint <data.yaml>      検査だけする
   bizdoc schema <型|layout>    データ（または配置ファイル）の JSON Schema を出す
   bizdoc kinds                 使える型の一覧
   bizdoc layouts               組み込みの配置（デザイン）の一覧
 
 オプション:
-  -o, --out <file>     出力先（既定: out/<データ名>.pdf）
+  -o, --out <file>     出力先（既定: out/<データ名>.pdf）。.png / .svg なら、その形式で出す
+      --format <形式>  pdf | png | svg（-o の拡張子より優先）
+      --dpi <数>       PNG の解像度（既定: 200。印刷向けは 300）
+      --transparent    PNG の背景を透明にする
       --as <型>        データの type を読み替える（請求書のデータから領収書を出す など）
       --layout <名前|file>  配置を差し替える（classic などの名前か、ファイル）
       --grid           10mm の方眼を重ねる
@@ -35,6 +38,9 @@ const { values: o, positionals } = parseArgs({
     layout: { type: 'string' },
     kinds: { type: 'string' },
     grid: { type: 'boolean' },
+    format: { type: 'string' },
+    dpi: { type: 'string' },
+    transparent: { type: 'boolean' },
     json: { type: 'boolean' },
     help: { type: 'boolean', short: 'h' },
   },
@@ -88,18 +94,25 @@ async function main(): Promise<number> {
 
   if (result.ok && pdf && cmd !== 'lint') {
     const stem = basename(target, extname(target)) + (o.as ? `.${o.as}` : '');
-    const pdfPath = resolve(cmd === 'build' && o.out ? o.out : `out/${stem}.pdf`);
-    mkdirSync(dirname(pdfPath), { recursive: true });
-    writeFileSync(pdfPath, pdf);
-    output = pdfPath;
-    if (cmd === 'preview') {
-      // 1ページなら <名前>.png、複数ページなら <名前>-1.png, <名前>-2.png, ...
-      const pngPath = resolve(o.out ?? `out/${stem}.png`);
-      mkdirSync(dirname(pngPath), { recursive: true });
-      const pngs = renderPngs(svg!, result.pages!);
-      outputs = pngs.map((png, i) => {
-        const path = pngs.length === 1 ? pngPath : pngPath.replace(/(\.png)?$/, `-${i + 1}.png`);
-        writeFileSync(path, png);
+    const format = (o.format ?? (cmd === 'preview' ? 'png' : extname(o.out ?? '').slice(1).toLowerCase() || 'pdf'));
+    if (!['pdf', 'png', 'svg'].includes(format)) throw new Error(`知らない形式です: ${format}。使える形式: pdf, png, svg`);
+    const dpi = o.dpi === undefined ? undefined : Number(o.dpi);
+    if (dpi !== undefined && !(dpi >= 36 && dpi <= 1200)) throw new Error(`--dpi は 36〜1200 の数で指定します: ${o.dpi}`);
+    const outPath = resolve(o.out ?? `out/${stem}.${format}`);
+    mkdirSync(dirname(outPath), { recursive: true });
+
+    if (format === 'pdf') {
+      writeFileSync(outPath, pdf);
+      output = outPath;
+    } else {
+      // 画像は1ページ1ファイル。1ページなら <名前>.png、複数ページなら <名前>-1.png, <名前>-2.png, ...
+      const files: (string | Buffer)[] = format === 'png'
+        ? renderPngs(svg!, result.pages!, { dpi, transparent: o.transparent })
+        : pageSvgs(svg!, result.pages!);
+      const ext = new RegExp(`(\\.${format})?$`, 'i');
+      outputs = files.map((file, i) => {
+        const path = files.length === 1 ? outPath : outPath.replace(ext, `-${i + 1}.${format}`);
+        writeFileSync(path, file);
         return path;
       });
       output = outputs[0];

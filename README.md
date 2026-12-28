@@ -15,6 +15,7 @@ All company names, numbers and seals are fictional.
 - **Long tables paginate.** The table continues on the next page; totals follow the last row.
 - **Any document, not just invoices.** Add a document kind in one file, or use no kind at all.
 - **Typed in code.** A layout is a function of your data, so typos are compile errors.
+- **PDF, PNG or SVG.** One command, any of the three.
 - **Runs in the browser.** The same core compiles to a static page, and the document is typeset there.
 - **Usable by AI agents.** JSON Schema in, structured issues and measured element boxes out.
 
@@ -43,6 +44,7 @@ Install the dependencies from the lockfile, then:
 
 ```sh
 node src/cli.ts build examples/invoice.yaml                  # out/invoice.pdf
+node src/cli.ts build examples/invoice.yaml -o invoice.png   # PNG instead (or .svg)
 node src/cli.ts preview examples/invoice.yaml --grid         # PNG with a 10 mm grid
 node src/cli.ts build examples/invoice.yaml --layout accent  # another built-in layout
 node src/cli.ts build examples/invoice.yaml --as receipt     # same data, as a receipt
@@ -52,13 +54,23 @@ node src/cli.ts schema invoice                               # JSON Schema of th
 
 | Command | What it does |
 |---|---|
-| `build <data>` | Write a PDF |
-| `preview <data>` | Write one PNG per page |
+| `build <data>` | Write a PDF, or PNG / SVG when `-o` ends in `.png` / `.svg` (or with `--format`) |
+| `preview <data>` | Shorthand for `build --format png` |
 | `lint <data>` | Validate without rendering |
 | `schema <kind\|layout>` | Print the JSON Schema for a kind's data, or for layout files |
 | `kinds` / `layouts` | List what is available |
 
 `--json` makes every command print a machine-readable result.
+
+### Output formats
+
+| Format | Notes |
+|---|---|
+| PDF | The default. One file, all pages |
+| PNG | One file per page (`name-1.png`, `name-2.png`, … when there is more than one). `--dpi 300` for print (default 200, A4 = 1654 × 2339 px). `--transparent` leaves the paper unpainted |
+| SVG | One file per page, text as outlines |
+
+From code: `result.pdf`, `result.pngs({ dpi: 300, transparent: true })`, `result.svgs()`.
 
 ## Data
 
@@ -145,7 +157,7 @@ const report = defineDoc({
 });
 
 const result = await render(report, { client: 'Sample Trading Co.', entries: [/* ... */] });
-// result.pdf, result.pngs(), result.issues, result.boxes
+// result.pdf, result.pngs(), result.svgs(), result.issues, result.boxes
 ```
 
 - `d` and `c` are typed from the schema and from what `compute` returns. `d.cleint` does not compile.

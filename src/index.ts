@@ -3,6 +3,7 @@
 export * from './define.ts';
 export { render, run, runData, loadKinds, listLayouts } from './node.ts';
 export type { Result, Options, Box } from './node.ts';
-export { renderPngs } from './png.ts';
+export { renderPngs, pageSvgs } from './png.ts';
+export type { PngOptions } from './png.ts';
 export { compose } from './compose.ts';
 export { builtinKinds } from './kinds/index.ts';

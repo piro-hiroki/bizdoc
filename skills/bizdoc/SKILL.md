@@ -13,7 +13,7 @@ The command is `node <bizdoc>/src/cli.ts`. Always pass `--json` and read the res
 2. Write the data as YAML. **Do not write totals or tax** — they are computed. Unit prices are whole yen.
 3. Run `lint <data> --json`. Fix every `error` using its `hint`. Report each `warning` to the person.
 4. Run `preview <data> --json`. Open the PNGs listed in `outputs` and check for overlaps, overflow and blanks.
-5. Run `build <data> -o <path>`.
+5. Run `build <data> -o <path>`. The extension picks the format: `.pdf`, `.png` or `.svg` (images are one file per page).
 
 Never invent values the person did not give you (registration numbers, bank details, amounts, dates). Ask.
 

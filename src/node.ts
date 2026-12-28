@@ -9,7 +9,8 @@ import { compose, checkBoxes } from './compose.ts';
 import type { Box } from './compose.ts';
 import { builtinKinds } from './kinds/index.ts';
 import * as defineApi from './define.ts';
-import { renderPngs } from './png.ts';
+import { renderPngs, pageSvgs } from './png.ts';
+import type { PngOptions } from './png.ts';
 
 export type { Box };
 export type Result = {
@@ -66,9 +67,13 @@ export async function render<S extends import('zod').ZodType>(
   doc: Kind & { schema: S },
   data: import('zod').input<S>,
   opts: Omit<Options, 'kind' | 'as'> = {},
-): Promise<Result & { pngs: (width?: number) => Buffer[] }> {
+): Promise<Result & { pngs: (opts?: number | PngOptions) => Buffer[]; svgs: () => string[] }> {
   const r = await runData(data as Record<string, unknown>, { ...opts, kind: doc });
-  return { ...r, pngs: (width) => (r.svg ? renderPngs(r.svg, r.pages!, width) : []) };
+  return {
+    ...r,
+    pngs: (o) => (r.svg ? renderPngs(r.svg, r.pages!, o) : []),
+    svgs: () => (r.svg ? pageSvgs(r.svg, r.pages!) : []),
+  };
 }
 
 export async function runData(data: Record<string, unknown>, opts: Options = {}): Promise<Result> {
