@@ -195,11 +195,11 @@ npm run web          # editor at http://localhost:5183
 npm run web:build    # static files in dist/
 ```
 
-Data and layout on the left, live preview on the right, PDF download. Typst runs as WebAssembly in the page,
+Data and layout on the left, live preview on the right, PDF and PNG download (one PNG per page). Typst runs as WebAssembly in the page,
 so the document is typeset in the browser, not on a server. The font (Noto Sans JP, about 9 MB, cached) is fetched from a CDN.
 
 To embed it, `bizdoc/web` exports `build({ data, layout }, options)`, which returns the SVG, the issues,
-the measured boxes and a function that produces the PDF.
+the measured boxes, and functions that produce the PDF (`pdf()`) and per-page PNGs (`pngs({ dpi, transparent })`).
 
 ## For AI agents
 

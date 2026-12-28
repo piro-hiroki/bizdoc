@@ -7,6 +7,7 @@ import type { Issue, Kind } from './types.ts';
 import { compose, checkBoxes } from './compose.ts';
 import type { Box } from './compose.ts';
 import { builtinKinds } from './kinds/index.ts';
+import { pageSvgs, split } from './svg.ts';
 
 export type { Issue, Box };
 export { parseYaml };
@@ -20,6 +21,10 @@ export type WebResult = {
   svg?: string;
   /** PDF を作る（押されたときだけ組む） */
   pdf?: () => Promise<Uint8Array>;
+  /** ページ数 */
+  pages?: number;
+  /** ページごとの PNG。dpi の既定は 200。transparent で紙の白を塗らない */
+  pngs?: (opts?: { dpi?: number; transparent?: boolean }) => Promise<Blob[]>;
 };
 
 export type WebOptions = {
@@ -103,9 +108,44 @@ export async function build(
     }
     const svg = await $typst.svg({ mainFilePath });
     issues.push(...checkBoxes(res.boxes!, page!));
-    return { ok: true, kind, issues, boxes: res.boxes, page, svg, pdf: async () => (await $typst.pdf({ mainFilePath }))! };
+    const pages = Math.max(1, ...res.boxes.map((b: Box) => b.page), Math.round(svgHeight(svg) / ((page[1] / 25.4) * 72)));
+    return {
+      ok: true, kind, issues, boxes: res.boxes, page, svg, pages,
+      pdf: async () => (await $typst.pdf({ mainFilePath }))!,
+      pngs: (o) => toPngs(svg, pages, o),
+    };
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     return { ok: false, kind, issues: [...issues, { level: 'error', path: 'layout', message: `組版に失敗しました: ${message}` }] };
   }
+}
+
+const svgHeight = (svg: string) => Number(/viewBox="0 0 [\d.]+ ([\d.]+)"/.exec(svg)?.[1] ?? 0);
+
+/** SVG を画像として読み込み、canvas に描いて PNG にする（ページの中だけで完結する） */
+async function toPngs(svg: string, pages: number, o: { dpi?: number; transparent?: boolean } = {}): Promise<Blob[]> {
+  const { w, h } = split(svg, pages);
+  const scale = (o.dpi ?? 200) / 72;
+  const out: Blob[] = [];
+  for (const page of pageSvgs(svg, pages)) {
+    // 画像として読むので、スクリプトと HTML の埋め込み（文字選択用）は外す
+    const clean = page.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<foreignObject[\s\S]*?<\/foreignObject>/g, '');
+    const url = URL.createObjectURL(new Blob([clean], { type: 'image/svg+xml' }));
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(w * scale), height: Math.round(h * scale) });
+      const ctx = canvas.getContext('2d')!;
+      if (!o.transparent) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      out.push(await new Promise<Blob>((ok, ng) => canvas.toBlob((b) => (b ? ok(b) : ng(new Error('PNG にできませんでした'))), 'image/png')));
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  return out;
 }

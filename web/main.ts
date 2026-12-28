@@ -21,6 +21,7 @@ const EXAMPLES: [file: string, label: string][] = [
   ['estimate', '見積書（値引きあり）'],
   ['delivery', '納品書（軽減税率あり）'],
   ['invoice-long', '請求書（明細12行）'],
+  ['invoice-multipage', '請求書（明細45行・複数ページ）'],
   ['invoice-individual', '請求書（個人宛・税込）'],
   ['cover-letter', '送付状（型なし・自由な書類）'],
   ['bad-invoice', '間違いのある請求書（検査の見本）'],
@@ -29,7 +30,7 @@ const EXAMPLES: [file: string, label: string][] = [
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const el = {
   example: $<HTMLSelectElement>('example'), layoutName: $<HTMLSelectElement>('layoutName'), as: $<HTMLSelectElement>('as'),
-  grid: $<HTMLInputElement>('grid'), status: $('status'), download: $<HTMLButtonElement>('download'),
+  grid: $<HTMLInputElement>('grid'), status: $('status'), download: $<HTMLButtonElement>('download'), downloadPng: $<HTMLButtonElement>('download-png'),
   data: $<HTMLTextAreaElement>('data'), layout: $<HTMLTextAreaElement>('layout'), files: $<HTMLInputElement>('files'),
   tabData: $('tab-data'), tabLayout: $('tab-layout'), assets: $('assets'), issues: $('issues'), paper: $('paper'),
 };
@@ -101,6 +102,7 @@ async function render() {
     el.paper.classList.remove('stale');
   }
   el.download.disabled = !result.pdf;
+  el.downloadPng.disabled = !result.pngs;
   const errors = result.issues.filter((i) => i.level === 'error').length;
   const warnings = result.issues.length - errors;
   el.status.textContent = errors ? `エラー ${errors} 件（直すまで前の表示のままです）` : warnings ? `注意 ${warnings} 件` : '問題ありません';
@@ -152,13 +154,23 @@ el.files.addEventListener('change', async () => {
   render();
 });
 
+function save(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  Object.assign(document.createElement('a'), { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 el.download.addEventListener('click', async () => {
   if (!last?.pdf) return;
-  const bytes = await last.pdf();
-  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: `${last.kind ?? 'document'}.pdf` });
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  save(new Blob([(await last.pdf()) as BlobPart], { type: 'application/pdf' }), `${last.kind ?? 'document'}.pdf`);
+});
+
+// PNG は1ページ1ファイル。複数ページなら <名前>-1.png, <名前>-2.png, ...
+el.downloadPng.addEventListener('click', async () => {
+  if (!last?.pngs) return;
+  const name = last.kind ?? 'document';
+  const pngs = await last.pngs();
+  pngs.forEach((png, i) => save(png, pngs.length === 1 ? `${name}.png` : `${name}-${i + 1}.png`));
 });
 
 // 見本の画像を読み込んでから最初の1通を組む
