@@ -1,0 +1,27 @@
+import type { z } from 'zod';
+
+export type Issue = {
+  level: 'error' | 'warning';
+  /** データ内の場所（例: issuer.registration_number） */
+  path: string;
+  message: string;
+  /** どう直すか */
+  hint?: string;
+};
+
+export type Kind = {
+  /** データの type: に書く名前 */
+  name: string;
+  /** 人が読む名前（例: 請求書） */
+  title: string;
+  schema: z.ZodType;
+  /** 標準の配置ファイル */
+  layout: string | URL;
+  /** 自動計算。返した値はテンプレートから {{...}} で読める */
+  compute?: (data: any) => Record<string, unknown>;
+  /** 書類の決まりごとの検査 */
+  lint?: (data: any, computed: Record<string, unknown>) => Issue[];
+};
+
+/** 利用者が足す型は `export default ({ z }) => ({ ... })` の形で書く */
+export type KindFactory = (api: { z: typeof z }) => Kind;

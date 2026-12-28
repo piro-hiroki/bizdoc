@@ -1,0 +1,78 @@
+# 請求書の標準配置。単位は mm、原点は用紙の左上。
+page: A4
+size: 9.5
+elements:
+  - { type: text, at: [105, 16], align: center, size: 20, weight: bold, value: "{{title}}" }
+  - { type: text, at: [190, 30], align: right, size: 9, value: "No. {{number}}" }
+  - { type: text, at: [190, 35], align: right, size: 9, value: "発行日 {{issued | date}}" }
+
+  # 宛先
+  - { type: text, at: [20, 40], size: 14, value: "{{to.name}} {{to.honorific}}" }
+  - { type: line, from: [20, 48], to: [105, 48], stroke: 0.6 }
+  - { type: text, at: [20, 53], size: 9, value: "下記の通りご請求申し上げます。" }
+
+  # 請求金額
+  - { type: rect, at: [20, 61], size: [85, 13], stroke: 0, fill: "#f2f2f2", radius: 1.5 }
+  - { type: text, at: [24, 65.5], size: 9.5, value: "ご請求金額（税込）" }
+  - { type: text, at: [101, 63.5], align: right, size: 17, weight: bold, value: "{{total | yen}}" }
+  - { type: text, at: [20, 79], size: 9, when: subject, value: "件名　　　{{subject}}" }
+  - { type: text, at: [20, 84.5], size: 9, when: due, value: "お支払期限　{{due | date}}" }
+
+  # 発行者（ロゴ → 社名 → 連絡先、社名の右端に印影を重ねる）
+  - { type: image, at: [125, 44], width: 12, src: "{{issuer.logo}}" }
+  - { type: text, at: [125, 59], size: 11, weight: bold, value: "{{issuer.name}}" }
+  - type: text
+    at: [125, 66]
+    size: 8
+    width: 65
+    color: "#333333"
+    value: |
+      〒{{issuer.postal}}
+      {{issuer.address}}
+      TEL {{issuer.tel}}
+      {{issuer.email}}
+      登録番号 {{issuer.registration_number}}
+  - { type: image, id: stamp, at: [157, 50], width: 20, src: "{{issuer.stamp}}" }
+
+  # 明細
+  - type: table
+    id: items
+    at: [20, 96]
+    width: 170
+    source: lines
+    columns:
+      - { header: 品目, value: "{{name}}" }
+      - { header: 数量, value: "{{qty_label}}", width: 20, align: right }
+      - { header: 単価, value: "{{unit_price | num}}", width: 26, align: right }
+      - { header: 税率, value: "{{tax_label}}", width: 16, align: right }
+      - { header: 金額, value: "{{amount | num}}", width: 28, align: right }
+
+  # 合計と税率ごとの内訳（明細の下端からの相対位置）
+  - type: table
+    id: summary
+    below: items
+    at: [120, 4]
+    width: 70
+    source: summary
+    header: false
+    columns:
+      - { value: "{{label}}" }
+      - { value: "{{amount | yen}}", width: 32, align: right }
+  - type: table
+    id: taxes
+    below: summary
+    at: [120, 5]
+    width: 70
+    size: 8
+    source: taxes
+    columns:
+      - { header: 税率ごとの内訳, value: "{{label}}" }
+      - { header: 対象額, value: "{{base | num}}", width: 20, align: right }
+      - { header: 消費税, value: "{{tax | num}}", width: 16, align: right }
+
+  # 左側: 注記・振込先・備考
+  - { type: text, id: reduced, below: items, at: [20, 4], size: 8, when: has_reduced, value: "※は軽減税率対象" }
+  - { type: text, id: bank_label, below: reduced, at: [20, 5], size: 9, weight: bold, when: bank, value: "お振込先" }
+  - { type: text, id: bank, below: bank_label, at: [20, 1.5], size: 9, width: 90, value: "{{bank}}" }
+  - { type: text, id: notes_label, below: bank, at: [20, 5], size: 9, weight: bold, when: notes, value: "備考" }
+  - { type: text, id: notes, below: notes_label, at: [20, 1.5], size: 9, width: 90, value: "{{notes}}" }

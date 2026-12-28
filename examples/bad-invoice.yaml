@@ -1,0 +1,11 @@
+# わざと間違えた見本。lint がどう返すかを見る用。
+type: invoice
+number: "2026-013"
+issued: 2026-12-29
+due: 2026-12-01
+to: { name: 株式会社サンプル商事 }
+issuer:
+  name: 見本テック合同会社
+  registration_number: T12345-67890
+items:
+  - { name: アプリ改修, unit_price: 100000 }

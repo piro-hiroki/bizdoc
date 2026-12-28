@@ -1,0 +1,57 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { computeCommerce } from '../src/kinds/commerce.ts';
+import { render } from '../src/template.ts';
+import { run } from '../src/core.ts';
+
+const base = { number: '1', issued: '2026-12-29', to: { name: 'A', honorific: '御中' }, issuer: { name: 'B' } };
+
+test('消費税は税率ごとに合計してから1回だけ端数処理する', () => {
+  const items = [1, 2, 3].map(() => ({ name: 'x', qty: 1, unit_price: 33, tax: 8 as const }));
+  const c = computeCommerce({ ...base, items, tax_mode: 'exclusive', rounding: 'floor' });
+  // 明細ごとに切り捨てると 2+2+2=6 になる。合計 99 に掛けて 7 が正しい
+  assert.equal(c.tax_total, 7);
+  assert.equal(c.total, 106);
+});
+
+test('税込の単価からは内税を割り戻す', () => {
+  const c = computeCommerce({ ...base, items: [{ name: 'x', qty: 1, unit_price: 1100, tax: 10 }], tax_mode: 'inclusive', rounding: 'floor' });
+  assert.deepEqual([c.subtotal, c.tax_total, c.total], [1000, 100, 1100]);
+});
+
+test('差し込みが空の行は消える', () => {
+  assert.equal(render('〒{{postal}}\nTEL {{tel}}\n{{total | yen}}', { postal: '100-0000', total: 1234 }), '〒100-0000\n¥1,234');
+});
+
+test('見本の請求書が1ページで、注意なしで組める', async () => {
+  const r = await run('examples/invoice.yaml');
+  assert.equal(r.ok, true);
+  assert.equal(r.pages, 1);
+  assert.deepEqual(r.issues, []);
+  assert.ok(r.pdf!.subarray(0, 4).toString() === '%PDF');
+});
+
+test('請求書のデータから領収書を出せる', async () => {
+  const r = await run('examples/invoice.yaml', { as: 'receipt' });
+  assert.equal(r.ok, true);
+  assert.equal(r.kind, 'receipt');
+});
+
+test('用紙からはみ出した要素を注意として返す', async () => {
+  const layout = join(mkdtempSync(join(tmpdir(), 'chohyo-test-')), 'l.yaml');
+  writeFileSync(layout, 'elements:\n  - { type: text, id: wide, at: [180, 10], value: "{{to.name}} {{to.name}} {{to.name}}" }\n');
+  const r = await run('examples/invoice.yaml', { layout });
+  assert.equal(r.ok, true);
+  assert.match(r.issues[0].path, /layout:wide/);
+});
+
+test('項目名の打ち間違いをエラーにする', async () => {
+  const f = join(mkdtempSync(join(tmpdir(), 'chohyo-test-')), 'd.yaml');
+  writeFileSync(f, 'type: invoice\nnumber: "1"\nissued: 2026-12-29\nto: { name: A }\nissuer: { name: B, registraton_number: T1234567890123 }\nitems: [{ name: x, unit_price: 1 }]\n');
+  const r = await run(f);
+  assert.equal(r.ok, false);
+  assert.equal(r.issues[0].path, 'issuer');
+});

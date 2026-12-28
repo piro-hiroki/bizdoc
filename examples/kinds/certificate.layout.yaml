@@ -1,0 +1,15 @@
+page: A4
+orientation: landscape
+size: 12
+elements:
+  - { type: rect, at: [12, 12], size: [273, 186], stroke: 1.5, color: "#1f3a5f", radius: 2 }
+  - { type: rect, at: [15, 15], size: [267, 180], stroke: 0.4, color: "#1f3a5f", radius: 1 }
+  - { type: text, at: [270, 24], align: right, size: 9, value: "第 {{number}} 号" }
+  - { type: text, at: [148.5, 40], align: center, size: 34, weight: bold, value: "修了証" }
+  - { type: text, at: [148.5, 78], align: center, size: 22, value: "{{name}}　殿" }
+  - { type: line, from: [88.5, 90], to: [208.5, 90], stroke: 0.6 }
+  - { type: text, id: body, at: [28.5, 104], width: 240, align: center, size: 14, value: "{{body}}" }
+  - { type: text, at: [148.5, 140], align: center, size: 12, value: "{{issued | date}}" }
+  - { type: text, at: [205, 158], align: right, size: 14, weight: bold, value: "{{issuer.name}}" }
+  - { type: text, at: [205, 167], align: right, size: 11, value: "{{issuer.representative}}" }
+  - { type: image, at: [198, 150], width: 24, src: "{{issuer.stamp}}" }

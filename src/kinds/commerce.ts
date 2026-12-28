@@ -1,0 +1,116 @@
+// 請求書・領収書・見積書などが共有する「取引の書類」の項目と計算。
+import { z } from 'zod';
+import type { Issue } from '../types.ts';
+
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD で書く');
+
+export const commerceShape = {
+  number: z.string().describe('書類番号'),
+  issued: date.describe('発行日'),
+  delivered: date.optional().describe('取引年月日（納品・役務提供の日）'),
+  subject: z.string().optional().describe('件名'),
+  to: z.strictObject({
+    name: z.string(),
+    honorific: z.string().default('御中').describe('御中 / 様'),
+  }),
+  issuer: z.strictObject({
+    name: z.string(),
+    registration_number: z.string().optional().describe('適格請求書発行事業者の登録番号（T + 数字13桁）'),
+    postal: z.string().optional(),
+    address: z.string().optional(),
+    tel: z.string().optional(),
+    email: z.string().optional(),
+    logo: z.string().optional().describe('ロゴ画像のパス（このファイルからの相対）'),
+    stamp: z.string().optional().describe('印影画像のパス（透過 PNG か SVG）'),
+  }),
+  items: z.array(z.strictObject({
+    name: z.string(),
+    date: date.optional(),
+    qty: z.number().default(1),
+    unit: z.string().optional().describe('式 / 時間 / 個 など'),
+    unit_price: z.number().int(),
+    tax: z.union([z.literal(10), z.literal(8), z.literal(0)]).default(10).describe('税率 %。8 は軽減税率'),
+  })).min(1),
+  tax_mode: z.enum(['exclusive', 'inclusive']).default('exclusive').describe('単価が税抜か税込か'),
+  rounding: z.enum(['floor', 'round', 'ceil']).default('floor').describe('消費税の端数処理'),
+  notes: z.string().optional(),
+};
+
+const commerce = z.strictObject(commerceShape);
+export type Commerce = z.infer<typeof commerce>;
+
+const ROUND = { floor: Math.floor, round: Math.round, ceil: Math.ceil };
+
+/** 明細の金額と、税率ごとの合計・消費税を出す。端数処理は税率ごとに1回だけ。 */
+export function computeCommerce(d: Commerce) {
+  const lines = d.items.map((it) => ({
+    ...it,
+    amount: Math.round(it.qty * it.unit_price),
+    qty_label: `${it.qty.toLocaleString('ja-JP')}${it.unit ?? ''}`,
+    tax_label: it.tax === 8 ? '8%※' : `${it.tax}%`,
+  }));
+  const round = ROUND[d.rounding];
+  const taxes = [10, 8, 0]
+    .map((rate) => {
+      const sum = lines.filter((l) => l.tax === rate).reduce((a, l) => a + l.amount, 0);
+      const tax = d.tax_mode === 'exclusive' ? round((sum * rate) / 100) : round((sum * rate) / (100 + rate));
+      const base = d.tax_mode === 'exclusive' ? sum : sum - tax;
+      return { rate, label: rate === 8 ? '8%対象（軽減税率）' : `${rate}%対象`, base, tax, used: lines.some((l) => l.tax === rate) };
+    })
+    .filter((t) => t.used);
+  const subtotal = taxes.reduce((a, t) => a + t.base, 0);
+  const tax_total = taxes.reduce((a, t) => a + t.tax, 0);
+  const total = subtotal + tax_total;
+  return {
+    lines,
+    taxes,
+    subtotal,
+    tax_total,
+    total,
+    has_reduced: lines.some((l) => l.tax === 8),
+    summary: [
+      { label: '小計（税抜）', amount: subtotal },
+      { label: '消費税', amount: tax_total },
+      { label: '合計', amount: total },
+    ],
+  };
+}
+
+export function lintCommerce(d: Commerce): Issue[] {
+  const issues: Issue[] = [];
+  const reg = d.issuer.registration_number;
+  if (!reg) {
+    issues.push({
+      level: 'warning',
+      path: 'issuer.registration_number',
+      message: '登録番号がありません。適格請求書（インボイス）として渡す書類には発行者の登録番号が要ります',
+      hint: 'issuer.registration_number に T + 数字13桁 を書く。免税事業者なら無視してよい',
+    });
+  } else if (!/^T\d{13}$/.test(reg)) {
+    issues.push({
+      level: 'error',
+      path: 'issuer.registration_number',
+      message: `登録番号の形式が違います: ${reg}`,
+      hint: '半角の T に続けて数字13桁（ハイフン無し）',
+    });
+  }
+  if (!d.delivered && !d.items.some((i) => i.date)) {
+    issues.push({
+      level: 'warning',
+      path: 'delivered',
+      message: '取引年月日がありません（発行日とは別の項目です）',
+      hint: 'delivered: YYYY-MM-DD か、明細ごとの date を書く',
+    });
+  }
+  d.items.forEach((it, i) => {
+    if (it.unit_price < 0 && !/値引|割引|返金|相殺/.test(it.name)) {
+      issues.push({
+        level: 'warning',
+        path: `items.${i}.unit_price`,
+        message: `単価がマイナスです: ${it.name}`,
+        hint: '値引きなら品目名に「値引き」と書く',
+      });
+    }
+  });
+  return issues;
+}

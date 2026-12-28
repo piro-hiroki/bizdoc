@@ -1,0 +1,22 @@
+{
+  "name": "chohyo",
+  "version": "0.0.1",
+  "description": "帳票（請求書・領収書など）をテキストから PDF にする CLI",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "chohyo": "src/cli.ts"
+  },
+  "engines": {
+    "node": ">=23.6"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@myriaddreamin/typst-ts-node-compiler": "0.7.0",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  }
+}

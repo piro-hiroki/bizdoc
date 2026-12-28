@@ -1,0 +1,46 @@
+# 領収書の標準配置。A5 横。単位は mm、原点は用紙の左上。
+page: A5
+orientation: landscape
+size: 9.5
+elements:
+  - { type: text, at: [105, 13], align: center, size: 20, weight: bold, value: "{{title}}" }
+  - { type: text, at: [195, 14], align: right, size: 9, value: "No. {{number}}" }
+  - { type: text, at: [195, 19], align: right, size: 9, value: "発行日 {{issued | date}}" }
+
+  - { type: text, at: [15, 34], size: 14, value: "{{to.name}} {{to.honorific}}" }
+  - { type: line, from: [15, 42], to: [105, 42], stroke: 0.6 }
+
+  # 金額
+  - { type: rect, at: [40, 50], size: [130, 17], stroke: 0, fill: "#f2f2f2", radius: 1.5 }
+  - { type: text, at: [46, 56.5], size: 10, value: "金額（税込）" }
+  - { type: text, at: [105, 53], align: center, size: 22, weight: bold, value: "{{total | yen}} −" }
+  - { type: text, at: [40, 72], size: 10, value: "但し　{{proviso_text}}" }
+  - { type: text, at: [40, 78.5], size: 10, value: "上記の金額を正に領収いたしました。" }
+
+  # 税率ごとの内訳
+  - type: table
+    id: taxes
+    at: [15, 94]
+    width: 78
+    size: 8
+    source: taxes
+    columns:
+      - { header: 税率ごとの内訳, value: "{{label}}" }
+      - { header: 対象額, value: "{{base | num}}", width: 20, align: right }
+      - { header: 消費税, value: "{{tax | num}}", width: 16, align: right }
+
+  # 発行者
+  - { type: image, at: [120, 92], width: 10, src: "{{issuer.logo}}" }
+  - { type: text, at: [133, 94.5], size: 11, weight: bold, value: "{{issuer.name}}" }
+  - type: text
+    at: [120, 105]
+    size: 8
+    width: 62
+    color: "#333333"
+    value: |
+      〒{{issuer.postal}}
+      {{issuer.address}}
+      TEL {{issuer.tel}}
+      {{issuer.email}}
+      登録番号 {{issuer.registration_number}}
+  - { type: image, id: stamp, at: [166, 87], width: 20, src: "{{issuer.stamp}}" }

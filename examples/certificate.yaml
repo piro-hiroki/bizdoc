@@ -1,0 +1,10 @@
+type: certificate
+number: "0042"
+issued: 2026-12-29
+name: 見本 太郎
+course: はじめての帳票づくり 入門講座
+hours: 12
+issuer:
+  name: 見本テック合同会社
+  representative: 代表社員　見本 花子
+  stamp: assets/stamp.svg

@@ -1,0 +1,88 @@
+import { z } from 'zod';
+
+const point = z.tuple([z.number(), z.number()]).describe('[x, y]。mm。原点は用紙の左上');
+const color = z.string().regex(/^#[0-9a-fA-F]{6}$/).describe('#rrggbb');
+const common = {
+  id: z.string().regex(/^[A-Za-z][\w-]*$/).optional().describe('ほかの要素から below で参照する名前'),
+  below: z.string().optional().describe('この id の要素の下端を y の基準にする'),
+  when: z.string().optional().describe('このデータ項目が空なら置かない（例: bank）'),
+};
+const align = z.enum(['left', 'center', 'right']);
+
+const text = z.object({
+  type: z.literal('text'),
+  ...common,
+  at: point,
+  value: z.string().describe('{{path}} / {{path | yen|num|date}} を差し込める'),
+  size: z.number().optional().describe('pt'),
+  weight: z.enum(['regular', 'bold']).optional(),
+  color: color.optional(),
+  align: align.optional().describe('width 無し: x をどこに合わせるか。width 有り: 枠の中での寄せ'),
+  width: z.number().optional().describe('折り返す幅 mm'),
+});
+
+const image = z.object({
+  type: z.literal('image'),
+  ...common,
+  at: point,
+  src: z.string().describe('画像のパス（png / jpg / svg）。{{issuer.stamp}} のように差し込める。空なら置かない'),
+  width: z.number().optional(),
+  height: z.number().optional(),
+});
+
+const line = z.object({
+  type: z.literal('line'),
+  ...common,
+  from: point,
+  to: point,
+  stroke: z.number().optional().describe('pt'),
+  color: color.optional(),
+});
+
+const rect = z.object({
+  type: z.literal('rect'),
+  ...common,
+  at: point,
+  size: z.tuple([z.number(), z.number()]),
+  stroke: z.number().optional(),
+  color: color.optional(),
+  fill: color.optional(),
+  radius: z.number().optional().describe('mm'),
+});
+
+const table = z.object({
+  type: z.literal('table'),
+  ...common,
+  at: point,
+  width: z.number(),
+  source: z.string().describe('行の配列があるデータ項目（例: lines）'),
+  columns: z.array(z.object({
+    header: z.string().optional(),
+    value: z.string().describe('行の項目を {{name}} で差し込む'),
+    width: z.number().optional().describe('mm。省くと残りを分け合う'),
+    align: align.optional(),
+  })),
+  header: z.boolean().optional().describe('見出し行を出すか（既定 true）'),
+  size: z.number().optional(),
+  style: z.enum(['lines', 'grid', 'none']).optional(),
+  header_fill: color.optional(),
+});
+
+export const element = z.discriminatedUnion('type', [text, image, line, rect, table]);
+export type Element = z.infer<typeof element>;
+
+export const layoutSchema = z.object({
+  page: z.union([z.enum(['A4', 'A5', 'B5']), z.tuple([z.number(), z.number()])]).default('A4'),
+  orientation: z.enum(['portrait', 'landscape']).default('portrait'),
+  font: z.union([z.string(), z.array(z.string())]).optional(),
+  size: z.number().default(10),
+  elements: z.array(element),
+});
+export type Layout = z.infer<typeof layoutSchema>;
+
+const SIZES: Record<string, [number, number]> = { A4: [210, 297], A5: [148, 210], B5: [182, 257] };
+
+export function pageSize(layout: Layout): [number, number] {
+  const [w, h] = typeof layout.page === 'string' ? SIZES[layout.page] : layout.page;
+  return layout.orientation === 'landscape' ? [h, w] : [w, h];
+}
