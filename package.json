@@ -2,7 +2,7 @@
   "name": "bizdoc",
   "version": "0.0.1",
   "license": "MIT",
-  "description": "帳票（請求書・領収書など）をテキストから PDF にする CLI",
+  "description": "Business documents as code: YAML or typed TypeScript to PDF, PNG or SVG",
   "type": "module",
   "private": true,
   "bin": {
