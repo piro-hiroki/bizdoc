@@ -155,6 +155,9 @@ test('MCP サーバー: 手元で起動して、一覧・検査・プレビュ�
     callTool(4, 'bizdoc_preview', { data: JSON.stringify(data), base_dir: 'examples' }),
     callTool(5, 'bizdoc_build', { data, base_dir: 'examples', out: join(dir, 'a.pdf') }),
     callTool(6, 'bizdoc_build', { data, base_dir: 'examples', out: join(dir, 'b.png'), dpi: 72 }),
+    callTool(7, 'bizdoc_build', { data, base_dir: 'examples', out: [join(dir, 'c.pdf'), join(dir, 'c.svg')] }),
+    callTool(8, 'bizdoc_lint', { data, base_dir: 'examples' }),
+    callTool(9, 'bizdoc_lint', { data, base_dir: 'examples', boxes: true }),
   ];
   const child = spawn(process.execPath, ['src/cli.ts', 'mcp'], { stdio: ['pipe', 'pipe', 'inherit'] });
   let out = '';
@@ -163,7 +166,7 @@ test('MCP サーバー: 手元で起動して、一覧・検査・プレビュ�
   const code: number = await new Promise((ok) => child.on('close', ok));
   assert.equal(code, 0);
   const res = new Map(out.trim().split('\n').map((l) => JSON.parse(l)).map((m) => [m.id, m.result]));
-  assert.equal(res.size, 6); // 通知には返事をしない
+  assert.equal(res.size, 9); // 通知には返事をしない
   assert.equal(res.get(1).protocolVersion, '2025-06-18');
   assert.equal(res.get(1).serverInfo.name, 'bizdoc');
   assert.deepEqual(res.get(2).tools.map((t: { name: string }) => t.name), ['bizdoc_kinds', 'bizdoc_schema', 'bizdoc_lint', 'bizdoc_preview', 'bizdoc_build']);
@@ -173,6 +176,11 @@ test('MCP サーバー: 手元で起動して、一覧・検査・プレビュ�
   assert.equal(Buffer.from(res.get(4).content[1].data, 'base64').subarray(1, 4).toString(), 'PNG');
   assert.ok(existsSync(join(dir, 'a.pdf')) && statSync(join(dir, 'a.pdf')).size > 1000);
   assert.deepEqual(JSON.parse(res.get(6).content[0].text).outputs, [join(dir, 'b.png')]);
+  assert.deepEqual(JSON.parse(res.get(7).content[0].text).outputs, [join(dir, 'c.pdf'), join(dir, 'c.svg')]);
+  const lint = JSON.parse(res.get(8).content[0].text);
+  assert.equal(lint.report.total, 110000);
+  assert.equal(lint.boxes, undefined); // 位置は頼まれたときだけ返す
+  assert.ok(JSON.parse(res.get(9).content[0].text).boxes.length > 5);
 });
 
 test('指摘の言語: lang で英語と日本語を切り替えられる（直し方も）', async () => {
@@ -219,4 +227,17 @@ test('請求書: 取引年月日（delivered）は紙面に出る', async () => 
   const meta = (d: object) => (invoice.compute!(invoice.schema.parse(d)) as { meta: { label: string; value: string }[] }).meta;
   assert.deepEqual(meta({ ...base, delivered: '2026-12-25' }).map((r) => [r.label, r.value]), [['取引日', '2026年12月25日']]);
   assert.deepEqual(meta(base), []);
+});
+
+test('結果に金額の要点と、既定値で補った項目が載る', async () => {
+  const r = await run('examples/invoice.yaml');
+  assert.deepEqual(r.report, {
+    currency: 'JPY', unit_prices: 'tax-exclusive', tax_rounding: 'floor',
+    subtotal: 137160, tax_total: 13672, total: 150832,
+    taxes: [{ rate: 10, taxable: 135000, tax: 13500 }, { rate: 8, taxable: 2160, tax: 172 }],
+  });
+  assert.deepEqual(r.defaults, { tax_mode: 'exclusive', rounding: 'floor' });
+  const stated = await run('examples/invoice-individual.yaml'); // tax_mode を書いてある見本
+  assert.equal((stated.report as { unit_prices: string }).unit_prices, 'tax-inclusive');
+  assert.ok(!('tax_mode' in (stated.defaults ?? {})));
 });

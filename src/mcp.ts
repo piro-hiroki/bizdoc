@@ -23,10 +23,10 @@ const INSTRUCTIONS = `bizdoc makes business documents (invoices, receipts, estim
 Workflow:
 1. bizdoc_kinds: see the document kinds and layouts.
 2. bizdoc_schema: read the fields of the kind you need. Do not guess field names.
-3. Write the data. Never write totals or tax: they are computed. Never invent values the person did not give you (registration numbers, bank details, amounts, dates): ask.
-4. bizdoc_lint: fix every error using its hint; tell the person about warnings.
+3. Write the data. Never write totals or tax: they are computed. Unit prices are tax-exclusive and tax is rounded down unless the data says otherwise (tax_mode, rounding). Never invent values the person did not give you (registration numbers, bank details, amounts, dates): ask.
+4. bizdoc_lint: fix every error using its hint; tell the person about warnings. The result has "report" (totals and how they were computed) and "defaults" (values bizdoc assumed because the data did not give them): take amounts from "report", and tell the person about any assumption that matters.
 5. bizdoc_preview: look at the page images and check for overlaps and blanks.
-6. bizdoc_build: write the file.
+6. bizdoc_build: write the file. "out" may be a list to write several formats in one call.
 
 Issues come in English or Japanese: pass lang ("en" or "ja"); the default follows the machine's locale. A passing lint means the form is valid, not that the document is legally or fiscally correct.`;
 
@@ -58,8 +58,12 @@ const TOOLS = [
   },
   {
     name: 'bizdoc_lint',
-    description: 'Check a document without writing a file. Returns issues ({level, path, message, hint}), the page count and the measured box of every element in millimetres.',
-    inputSchema: { type: 'object', properties: docInput, required: ['data'] },
+    description: 'Check a document without writing a file. Returns issues ({level, path, message, hint}), `report` (totals and how they were computed), `defaults` (values assumed because the data did not give them) and the page count. Set boxes: true to also get the measured box of every element in millimetres, for adjusting a layout.',
+    inputSchema: {
+      type: 'object',
+      properties: { ...docInput, boxes: { type: 'boolean', description: 'Also return the measured boxes (page, x, y, w, h in mm) of every element.' } },
+      required: ['data'],
+    },
   },
   {
     name: 'bizdoc_preview',
@@ -77,7 +81,10 @@ const TOOLS = [
       type: 'object',
       properties: {
         ...docInput,
-        out: { type: 'string', description: 'Output path. The extension (.pdf, .png, .svg) picks the format unless `format` is given.' },
+        out: {
+          description: 'Output path, or a list of paths to write several formats at once (e.g. ["a.pdf", "a.png"]). The extension (.pdf, .png, .svg) picks the format unless `format` is given.',
+          anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+        },
         format: { type: 'string', enum: ['pdf', 'png', 'svg'] },
         dpi: { type: 'number', description: 'PNG resolution. Default 200; 300 for print.' },
         transparent: { type: 'boolean', description: 'PNG only: leave the paper unpainted.' },
@@ -104,7 +111,7 @@ function lang(a: Args) {
   return a.lang as 'en' | 'ja' | undefined;
 }
 
-const report = ({ pdf: _p, svg: _s, ...r }: Result) => r;
+const report = ({ pdf: _p, svg: _s, boxes, ...r }: Result, withBoxes = false) => (withBoxes ? { ...r, boxes } : r);
 
 async function call(name: string, a: Args): Promise<{ content: Content[]; isError?: boolean }> {
   if (name === 'bizdoc_kinds') {
@@ -119,7 +126,7 @@ async function call(name: string, a: Args): Promise<{ content: Content[]; isErro
   }
   if (name === 'bizdoc_lint') {
     const r = await typeset(a);
-    return { content: [text(report(r))], isError: !r.ok };
+    return { content: [text(report(r, !!a.boxes))], isError: !r.ok };
   }
   if (name === 'bizdoc_preview') {
     const r = await typeset(a, !!a.grid);
@@ -127,33 +134,38 @@ async function call(name: string, a: Args): Promise<{ content: Content[]; isErro
     const pngs = renderPngs(r.svg, r.pages!, { dpi: 110 }).slice(0, 4);
     return {
       content: [
-        text({ pages: r.pages, shown: pngs.length, issues: r.issues }),
+        text({ pages: r.pages, shown: pngs.length, issues: r.issues, report: r.report, defaults: r.defaults }),
         ...pngs.map((p): Content => ({ type: 'image', data: p.toString('base64'), mimeType: 'image/png' })),
       ],
     };
   }
   if (name === 'bizdoc_build') {
-    if (typeof a.out !== 'string' || !a.out) throw new Error('out is required');
-    const format = (a.format ?? (/\.(pdf|png|svg)$/i.exec(a.out)?.[1] ?? 'pdf')).toLowerCase();
-    if (!['pdf', 'png', 'svg'].includes(format)) throw new Error(`unknown format: ${format}. Use pdf, png or svg`);
+    const outs: unknown[] = Array.isArray(a.out) ? a.out : [a.out];
+    if (!outs.length || outs.some((o) => typeof o !== 'string' || !o)) throw new Error('out is required: a path, or a list of paths');
+    const targets = (outs as string[]).map((o) => {
+      const format = String(a.format ?? /\.(pdf|png|svg)$/i.exec(o)?.[1] ?? 'pdf').toLowerCase();
+      if (!['pdf', 'png', 'svg'].includes(format)) throw new Error(`unknown format: ${format}. Use pdf, png or svg`);
+      return { out: resolve(a.base_dir ?? '.', o), format };
+    });
     const r = await typeset(a);
     if (!r.ok || !r.pdf || !r.svg) return { content: [text(report(r))], isError: true };
-    const out = resolve(a.base_dir ?? '.', a.out);
-    mkdirSync(dirname(out), { recursive: true });
-    let outputs: string[];
-    if (format === 'pdf') {
-      writeFileSync(out, r.pdf);
-      outputs = [out];
-    } else {
+    const outputs: string[] = [];
+    for (const { out, format } of targets) {
+      mkdirSync(dirname(out), { recursive: true });
+      if (format === 'pdf') {
+        writeFileSync(out, r.pdf);
+        outputs.push(out);
+        continue;
+      }
       const files: (string | Buffer)[] = format === 'png' ? renderPngs(r.svg, r.pages!, { dpi: a.dpi, transparent: a.transparent }) : pageSvgs(r.svg, r.pages!);
       const ext = new RegExp(`(\\.${format})?$`, 'i');
-      outputs = files.map((f, i) => {
+      files.forEach((f, i) => {
         const path = files.length === 1 ? out : out.replace(ext, `-${i + 1}.${format}`);
         writeFileSync(path, f);
-        return path;
+        outputs.push(path);
       });
     }
-    return { content: [text({ outputs, format, pages: r.pages, issues: r.issues })] };
+    return { content: [text({ outputs, pages: r.pages, issues: r.issues, report: r.report, defaults: r.defaults })] };
   }
   throw new Error(`unknown tool: ${name}`);
 }

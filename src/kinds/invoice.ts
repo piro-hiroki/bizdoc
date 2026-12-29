@@ -1,7 +1,7 @@
 import { L, D } from '../i18n.ts';
 import { z } from 'zod';
 import type { Kind } from '../types.ts';
-import { commerceShape, computeCommerce, lintCommerce, metaRows } from './commerce.ts';
+import { commerceShape, computeCommerce, lintCommerce, metaRows, reportCommerce } from './commerce.ts';
 import { formatDate } from '../template.ts';
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD');
@@ -25,6 +25,7 @@ export const invoice: Kind = {
     meta: metaRows([['件名', d.subject], ['取引日', d.delivered && formatDate(d.delivered)], ['お支払期限', d.due && formatDate(d.due)]]),
     ...computeCommerce(d),
   }),
+  report: reportCommerce,
   lint: (d) => {
     const issues = lintCommerce(d);
     if (d.due && d.due < d.issued) {
@@ -54,6 +55,7 @@ export const estimate: Kind = {
     meta: metaRows([['件名', d.subject], ['有効期限', d.valid_until && formatDate(d.valid_until)], ['納期', d.lead_time]]),
     ...computeCommerce(d),
   }),
+  report: reportCommerce,
   lint: (d) => {
     const issues = lintCommerce(d, false);
     if (d.valid_until && d.valid_until < d.issued) {
@@ -78,5 +80,6 @@ export const delivery: Kind = {
     meta: metaRows([['件名', d.subject], ['納品日', d.delivered && formatDate(d.delivered)]]),
     ...computeCommerce(d),
   }),
+  report: reportCommerce,
   lint: (d) => lintCommerce(d),
 };

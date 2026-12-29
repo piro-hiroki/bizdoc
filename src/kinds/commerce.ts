@@ -25,16 +25,16 @@ export const commerceShape = {
     stamp: z.string().optional().describe(D('印影画像のパス（透過 PNG か SVG）', 'Path to the seal image (transparent PNG or SVG)')),
   }),
   items: z.array(z.strictObject({
-    name: z.string(),
-    date: date.optional(),
-    qty: z.number().default(1),
+    name: z.string().describe(D('品目名', 'Item name')),
+    date: date.optional().describe(D('この明細の取引日（明細ごとに違うとき）', 'Transaction date of this line, when lines differ')),
+    qty: z.number().default(1).describe(D('数量（既定 1）', 'Quantity (default 1)')),
     unit: z.string().optional().describe(D('式 / 時間 / 個 など', 'Unit label, e.g. 式 (lot), 時間 (hours), 個 (pieces)')),
-    unit_price: z.number().int(),
+    unit_price: z.number().int().describe(D('単価。円の整数。tax_mode が inclusive でなければ税抜', 'Unit price in whole yen. Tax-exclusive unless tax_mode is inclusive')),
     tax: z.union([z.literal(10), z.literal(8), z.literal(0)]).default(10).describe(D('税率 %。8 は軽減税率', 'Tax rate in %. 8 is the reduced rate')),
   })).min(1),
-  tax_mode: z.enum(['exclusive', 'inclusive']).default('exclusive').describe(D('単価が税抜か税込か', 'Whether unit prices exclude or include tax')),
-  rounding: z.enum(['floor', 'round', 'ceil']).default('floor').describe(D('消費税の端数処理', 'How consumption tax is rounded')),
-  notes: z.string().optional(),
+  tax_mode: z.enum(['exclusive', 'inclusive']).default('exclusive').describe(D('単価が税抜（exclusive・既定）か税込（inclusive）か。言われていなければ本人に確かめる', 'Whether unit prices exclude tax (exclusive, the default) or include it (inclusive). Ask the person if it was not stated')),
+  rounding: z.enum(['floor', 'round', 'ceil']).default('floor').describe(D('消費税の端数処理（既定は切り捨て）。税率ごとに1回だけ行う', 'How consumption tax is rounded (default floor). Applied once per tax rate')),
+  notes: z.string().optional().describe(D('備考。複数行で書ける', 'Notes. May span several lines')),
 };
 
 const commerce = z.strictObject(commerceShape);
@@ -74,6 +74,19 @@ export function computeCommerce(d: Commerce) {
       { label: '消費税', amount: tax_total },
       { label: '合計', amount: total },
     ],
+  };
+}
+
+/** 金額の要点と計算の前提。紙面を読み取らなくても、合計を報告・確認できるようにする */
+export function reportCommerce(d: Commerce, c: ReturnType<typeof computeCommerce>) {
+  return {
+    currency: 'JPY',
+    unit_prices: d.tax_mode === 'exclusive' ? 'tax-exclusive' : 'tax-inclusive',
+    tax_rounding: d.rounding,
+    subtotal: c.subtotal,
+    tax_total: c.tax_total,
+    total: c.total,
+    taxes: c.taxes.map((t) => ({ rate: t.rate, taxable: t.base, tax: t.tax })),
   };
 }
 

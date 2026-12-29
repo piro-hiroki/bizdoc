@@ -43,6 +43,8 @@ export function defineDoc<S extends z.ZodType, C extends Record<string, unknown>
   schema: S;
   compute?: (data: z.output<S>) => C;
   lint?: (data: z.output<S>, computed: C) => Issue[];
+  /** 結果と一緒に返す要点（合計など）。紙面を読まなくても報告・確認できるようにする */
+  report?: (data: z.output<S>, computed: C) => Record<string, unknown>;
   layout: (data: z.output<S>, computed: C) => DocLayout;
 }): Doc<S, C> {
   return {
@@ -51,6 +53,7 @@ export function defineDoc<S extends z.ZodType, C extends Record<string, unknown>
     schema: def.schema,
     compute: def.compute,
     lint: def.lint,
+    report: def.report,
     layout: def.layout,
     data: (d) => d,
   };

@@ -24,6 +24,11 @@ export type Kind = {
   compute?: (data: any) => Record<string, unknown>;
   /** 書類の決まりごとの検査 */
   lint?: (data: any, computed: any) => Issue[];
+  /**
+   * 結果と一緒に返す要点（合計金額や、計算の前提など）。
+   * 紙面を読み取らなくても、人やエージェントが金額を報告・確認できるようにする
+   */
+  report?: (data: any, computed: any) => Record<string, unknown>;
 };
 
 /** 利用者が足す型は `export default ({ z }) => ({ ... })` の形で書く */

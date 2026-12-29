@@ -38,6 +38,10 @@ export type Composed = {
   ok: boolean;
   kind?: string;
   issues: Issue[];
+  /** 型が返す要点（合計金額や計算の前提） */
+  report?: Record<string, unknown>;
+  /** 入力に無く、既定値で補った最上位の項目（例: { tax_mode: 'exclusive' }）。本人に確かめる材料 */
+  defaults?: Record<string, unknown>;
   /** Typst のソース */
   source?: string;
   /** 画像の参照。src はデータや配置に書かれたパス、path は Typst 側の仮想パス */
@@ -75,7 +79,10 @@ function composeIn(input: ComposeInput, env: Env): Composed {
   const computed = kind.compute?.(parsed.data) ?? {};
   const ctx = { ...(parsed.data as object), ...computed };
   const issues = kind.lint?.(parsed.data, computed) ?? [];
-  if (issues.some((i) => i.level === 'error')) return { ok: false, kind: kind.name, issues };
+  const report = kind.report?.(parsed.data, computed);
+  const defaults = Object.fromEntries(Object.entries(parsed.data as object).filter(([k, v]) => !(k in data) && v !== undefined && (typeof v !== 'object' || v === null)));
+  const extra = { ...(report && { report }), ...(Object.keys(defaults).length && { defaults }) };
+  if (issues.some((i) => i.level === 'error')) return { ok: false, kind: kind.name, issues, ...extra };
   const fail = (path: string, message: string, hint?: string): Composed => ({
     ok: false, kind: kind.name, issues: [...issues, { level: 'error', path, message, hint }],
   });
@@ -109,7 +116,7 @@ function composeIn(input: ComposeInput, env: Env): Composed {
 
   try {
     const source = toTypst(layout, ctx, { grid: input.grid, asset });
-    return { ok: true, kind: kind.name, issues, source, assets, page: pageSize(layout) };
+    return { ok: true, kind: kind.name, issues, ...extra, source, assets, page: pageSize(layout) };
   } catch (e) {
     return fail('layout', (e as Error).message);
   }

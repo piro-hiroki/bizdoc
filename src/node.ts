@@ -19,6 +19,10 @@ export type Result = {
   ok: boolean;
   kind?: string;
   issues: Issue[];
+  /** 型が返す要点（合計金額や計算の前提） */
+  report?: Record<string, unknown>;
+  /** 入力に無く、既定値で補った項目 */
+  defaults?: Record<string, unknown>;
   pages?: number;
   /** 各要素が実際に占めた位置と大きさ（mm） */
   boxes?: Box[];
@@ -101,7 +105,8 @@ export async function runData(data: Record<string, unknown>, opts: Options = {})
     { kinds, loadLayout, layoutNames: listLayouts },
   );
   const { ok, kind, issues } = composed;
-  if (!composed.source) return { ok, kind, issues };
+  const extra = { ...(composed.report && { report: composed.report }), ...(composed.defaults && { defaults: composed.defaults }) };
+  if (!composed.source) return { ok, kind, issues, ...extra };
 
   const compiler = NodeCompiler.create();
   for (const a of composed.assets!) {
@@ -123,5 +128,5 @@ export async function runData(data: Record<string, unknown>, opts: Options = {})
 
   const boxes: Box[] = (compiler.query(doc, { selector: '<bizdoc-box>' }) as any[]).map((m) => m.value);
   issues.push(...withLang(opts.lang, () => checkBoxes(boxes, composed.page!)));
-  return { ok: true, kind, issues, pages: doc.numOfPages, boxes, pdf: compiler.pdf(doc), svg: compiler.plainSvg(doc) };
+  return { ok: true, kind, issues, ...extra, pages: doc.numOfPages, boxes, pdf: compiler.pdf(doc), svg: compiler.plainSvg(doc) };
 }

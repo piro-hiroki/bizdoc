@@ -1,7 +1,7 @@
 import { L, D } from '../i18n.ts';
 import { z } from 'zod';
 import type { Kind } from '../types.ts';
-import { commerceShape, computeCommerce, lintCommerce } from './commerce.ts';
+import { commerceShape, computeCommerce, lintCommerce, reportCommerce } from './commerce.ts';
 
 const schema = z.strictObject({
   type: z.literal('receipt'),
@@ -19,6 +19,7 @@ export const receipt: Kind = {
     ...computeCommerce(d),
     proviso_text: d.proviso ?? (d.subject ? `${d.subject}として` : 'お品代として'),
   }),
+  report: reportCommerce,
   lint: (d) => {
     const issues = lintCommerce(d);
     if (!d.proviso && !d.subject) {

@@ -234,9 +234,9 @@ There is no hosted bizdoc service. An assistant uses it on **your** machine, in 
 |---|---|
 | `bizdoc_kinds` | List document kinds and layouts |
 | `bizdoc_schema` | JSON Schema of a kind's data, or of layouts |
-| `bizdoc_lint` | Check data; returns issues and measured boxes |
+| `bizdoc_lint` | Check data; returns issues, the totals (`report`) and the values that were assumed (`defaults`) |
 | `bizdoc_preview` | Return the pages as images for the assistant to look at |
-| `bizdoc_build` | Write a PDF, PNG or SVG to disk |
+| `bizdoc_build` | Write a PDF, PNG or SVG to disk (several formats in one call) |
 
 Data is passed inline (an object or a YAML string), so the assistant does not have to create a file first.
 Documents are typeset locally and written only where `out` says; your data is not sent anywhere.
@@ -246,6 +246,8 @@ What the CLI gives an agent:
 
 - `schema <kind>` tells an agent exactly what to write.
 - `lint --json` returns issues as `{ level, path, message, hint }`, so the agent can fix and retry.
+- Every result carries `report` (totals and how they were computed) and `defaults` (values bizdoc assumed, such as
+  `tax_mode: exclusive`), so an agent reports amounts without reading the image and knows what to confirm with the person.
 - `build --json` returns `boxes`: the page, position and size in millimetres that each element actually took.
 - `preview` writes PNGs the agent can look at.
 
