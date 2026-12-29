@@ -14,7 +14,7 @@ import { layoutSchema } from './layout.ts';
 import { formatDate, formatNum, formatYen, PAGE, PAGES } from './template.ts';
 
 export { z };
-export { L } from './i18n.ts';
+export { L, D } from './i18n.ts';
 export type { Lang } from './i18n.ts';
 export type { Issue, Kind };
 

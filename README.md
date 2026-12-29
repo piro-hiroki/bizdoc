@@ -22,7 +22,7 @@ All company names, numbers and seals are fictional.
 Typesetting is done by [Typst](https://typst.app/), embedded — nothing else to install.
 
 > Status: prototype. The built-in documents follow Japanese conventions (qualified invoices, seals,
-> consumption tax). Issues, hints and CLI output come in English or Japanese. The engine itself is not
+> consumption tax). Issues, hints, schema descriptions and CLI output come in English or Japanese. The engine itself is not
 > tied to any country.
 
 ## Samples
@@ -63,7 +63,7 @@ node src/cli.ts schema invoice                               # JSON Schema of th
 
 `--json` makes every command print a machine-readable result.
 
-`--lang en` or `--lang ja` sets the language of issues, hints and CLI output. The default follows
+`--lang en` or `--lang ja` sets the language of issues, hints, field descriptions in the JSON Schema and CLI output. The default follows
 `BIZDOC_LANG`, then the system locale. The same option exists in code (`{ lang: 'en' }`), in the MCP tools
 (`lang`) and in `bizdoc/web`. Documents are not translated: their wording comes from the kind and the data.
 
@@ -265,7 +265,7 @@ The step-by-step procedure is in [skills/bizdoc/SKILL.md](skills/bizdoc/SKILL.md
 
 ## Not there yet
 
-- Non-Japanese built-in documents; field descriptions in the JSON Schema are still Japanese
+- Non-Japanese built-in documents
 - Serif fonts in the browser (the `classic` layout falls back to sans-serif there)
 - Withholding tax, shared issuer profiles
 - A published npm package

@@ -1,3 +1,4 @@
+import { D } from '../i18n.ts';
 import { z } from 'zod';
 import type { Kind } from '../types.ts';
 import { invoice, estimate, delivery } from './invoice.ts';
@@ -9,7 +10,7 @@ import { receipt } from './receipt.ts';
  */
 export const custom: Kind = {
   name: 'custom',
-  title: '自由な書類',
+  title: D('自由な書類', 'Free-form document (data + layout, no kind)'),
   schema: z.looseObject({ type: z.literal('custom').optional() }),
 };
 

@@ -195,3 +195,19 @@ test('指摘の言語: lang で英語と日本語を切り替えられる（直�
   const below = await runData({ layout: { elements: [{ type: 'text', at: [10, 10], value: 'x', below: 'nope' }] } }, { lang: 'en' });
   assert.match(below.issues[0].message, /not found/);
 });
+
+test('項目説明と型の表示名: 言語で切り替わり、区切り文字が漏れない', async () => {
+  const { jsonSchema, builtinKinds } = await import('../src/index.ts');
+  const { layoutSchema } = await import('../src/layout.ts');
+  const { pick } = await import('../src/i18n.ts');
+  const invoice = builtinKinds.find((k) => k.name === 'invoice')!;
+  const en = JSON.stringify(jsonSchema(invoice.schema, 'en'));
+  const ja = JSON.stringify(jsonSchema(invoice.schema, 'ja'));
+  assert.match(en, /"description":"Issue date"/);
+  assert.match(ja, /"description":"発行日"/);
+  assert.equal(pick(invoice.title, 'en'), 'Invoice');
+  assert.equal(pick(invoice.title, 'ja'), '請求書');
+  const layoutEn = JSON.stringify(jsonSchema(layoutSchema, 'en'));
+  assert.ok(!/[\u3040-\u30ff\u4e00-\u9fff]/.test(layoutEn), '配置の説明に日本語が残っている');
+  for (const text of [en, ja, layoutEn]) assert.ok(!text.includes('\\u001f') && !text.includes('\u001f'));
+});

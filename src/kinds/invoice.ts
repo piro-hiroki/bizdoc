@@ -1,4 +1,4 @@
-import { L } from '../i18n.ts';
+import { L, D } from '../i18n.ts';
 import { z } from 'zod';
 import type { Kind } from '../types.ts';
 import { commerceShape, computeCommerce, lintCommerce, metaRows } from './commerce.ts';
@@ -9,12 +9,12 @@ const standard = 'standard';
 
 export const invoice: Kind = {
   name: 'invoice',
-  title: '請求書',
+  title: D('請求書', 'Invoice'),
   schema: z.strictObject({
     type: z.literal('invoice'),
     ...commerceShape,
-    due: date.optional().describe('支払期限'),
-    bank: z.string().optional().describe('振込先。複数行で書ける'),
+    due: date.optional().describe(D('支払期限', 'Payment due date')),
+    bank: z.string().optional().describe(D('振込先。複数行で書ける', 'Bank details. May span several lines')),
   }),
   layout: standard,
   compute: (d) => ({
@@ -38,12 +38,12 @@ export const invoice: Kind = {
 
 export const estimate: Kind = {
   name: 'estimate',
-  title: '見積書',
+  title: D('見積書', 'Estimate'),
   schema: z.strictObject({
     type: z.literal('estimate'),
     ...commerceShape,
-    valid_until: date.optional().describe('見積の有効期限'),
-    lead_time: z.string().optional().describe('納期（例: ご発注から3週間）'),
+    valid_until: date.optional().describe(D('見積の有効期限', 'Date the estimate is valid until')),
+    lead_time: z.string().optional().describe(D('納期（例: ご発注から3週間）', 'Lead time (e.g. three weeks from the order)')),
   }),
   layout: standard,
   compute: (d) => ({
@@ -67,7 +67,7 @@ export const estimate: Kind = {
 
 export const delivery: Kind = {
   name: 'delivery',
-  title: '納品書',
+  title: D('納品書', 'Delivery note'),
   schema: z.strictObject({ type: z.literal('delivery'), ...commerceShape }),
   layout: standard,
   compute: (d) => ({

@@ -1,4 +1,4 @@
-import { L } from '../i18n.ts';
+import { L, D } from '../i18n.ts';
 import { z } from 'zod';
 import type { Kind } from '../types.ts';
 import { commerceShape, computeCommerce, lintCommerce } from './commerce.ts';
@@ -6,12 +6,12 @@ import { commerceShape, computeCommerce, lintCommerce } from './commerce.ts';
 const schema = z.strictObject({
   type: z.literal('receipt'),
   ...commerceShape,
-  proviso: z.string().optional().describe('但し書き（例: アプリ改修費として）。省くと件名から作る'),
+  proviso: z.string().optional().describe(D('但し書き（例: アプリ改修費として）。省くと件名から作る', 'Proviso: what the payment was for. Derived from the subject when omitted')),
 });
 
 export const receipt: Kind = {
   name: 'receipt',
-  title: '領収書',
+  title: D('領収書', 'Receipt'),
   schema,
   layout: 'receipt',
   compute: (d) => ({

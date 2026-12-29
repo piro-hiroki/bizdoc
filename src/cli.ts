@@ -2,12 +2,12 @@
 import { parseArgs } from 'node:util';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve, basename, extname } from 'node:path';
-import { z } from 'zod';
 import { run, loadKinds, listLayouts } from './node.ts';
 import { renderPngs, pageSvgs } from './png.ts';
 import { layoutSchema } from './layout.ts';
 import type { Issue } from './types.ts';
-import { L, isLang, setLang, getLang } from './i18n.ts';
+import { L, isLang, setLang, getLang, pick } from './i18n.ts';
+import { jsonSchema } from './schema.ts';
 
 const HELP_JA = `bizdoc — 帳票（請求書・領収書など）をテキストから PDF・PNG・SVG にする
 
@@ -103,7 +103,7 @@ async function main(): Promise<number> {
 
   if (cmd === 'kinds') {
     const kinds = await loadKinds(o.kinds && resolve(o.kinds));
-    for (const k of kinds.values()) console.log(`${k.name}\t${k.title}`);
+    for (const k of kinds.values()) console.log(`${k.name}\t${pick(k.title)}`);
     return 0;
   }
 
@@ -119,7 +119,7 @@ async function main(): Promise<number> {
       console.error(L(`知らない型です: ${target}。使える型: `, `Unknown kind: ${target}. Available: `) + [...kinds.keys()].join(', ') + ', layout');
       return 1;
     }
-    console.log(JSON.stringify(z.toJSONSchema(schema, { io: 'input' }), null, 2));
+    console.log(JSON.stringify(jsonSchema(schema), null, 2));
     return 0;
   }
 

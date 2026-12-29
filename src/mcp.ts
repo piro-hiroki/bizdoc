@@ -8,12 +8,12 @@ import { createInterface } from 'node:readline';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
-import { z } from 'zod';
 import { runData, loadKinds, listLayouts } from './node.ts';
 import type { Result } from './node.ts';
 import { renderPngs, pageSvgs } from './png.ts';
 import { layoutSchema } from './layout.ts';
-import { isLang } from './i18n.ts';
+import { isLang, pick } from './i18n.ts';
+import { jsonSchema } from './schema.ts';
 
 const VERSION: string = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
@@ -38,21 +38,21 @@ const docInput = {
   as: { type: 'string', description: 'Optional. Read the data as another kind, e.g. "receipt" to make a receipt from invoice data.' },
   base_dir: { type: 'string', description: 'Optional. Folder that relative image paths (logo, stamp) and layout files are resolved from. Default: the server\'s working directory.' },
   kinds_dir: { type: 'string', description: 'Optional. Folder with user-defined kinds (*.ts). Default: ./kinds' },
-  lang: { type: 'string', enum: ['en', 'ja'], description: 'Optional. Language of the issues and hints. Default: the machine\'s locale (BIZDOC_LANG or LANG).' },
+  lang: { type: 'string', enum: ['en', 'ja'], description: 'Optional. Language of issues, hints and field descriptions. Default: the machine\'s locale (BIZDOC_LANG or LANG).' },
 } as const;
 
 const TOOLS = [
   {
     name: 'bizdoc_kinds',
     description: 'List the available document kinds and built-in layouts.',
-    inputSchema: { type: 'object', properties: { kinds_dir: docInput.kinds_dir } },
+    inputSchema: { type: 'object', properties: { kinds_dir: docInput.kinds_dir, lang: docInput.lang } },
   },
   {
     name: 'bizdoc_schema',
     description: 'Get the JSON Schema of a document kind\'s data, or of layout files (kind: "layout"). Read this before writing data.',
     inputSchema: {
       type: 'object',
-      properties: { kind: { type: 'string', description: 'A kind name from bizdoc_kinds, or "layout".' }, kinds_dir: docInput.kinds_dir },
+      properties: { kind: { type: 'string', description: 'A kind name from bizdoc_kinds, or "layout".' }, kinds_dir: docInput.kinds_dir, lang: docInput.lang },
       required: ['kind'],
     },
   },
@@ -96,8 +96,12 @@ function typeset(a: Args, grid = false): Promise<Result> {
   let data = a.data;
   if (typeof data === 'string') data = parseYaml(data);
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('data must be an object, or a YAML/JSON string of one');
+  return runData(data, { layout: a.layout, as: a.as, lang: lang(a), grid, baseDir: a.base_dir, kindsDir: a.kinds_dir && resolve(a.kinds_dir) });
+}
+
+function lang(a: Args) {
   if (a.lang !== undefined && !isLang(a.lang)) throw new Error('lang must be "en" or "ja"');
-  return runData(data, { layout: a.layout, as: a.as, lang: a.lang, grid, baseDir: a.base_dir, kindsDir: a.kinds_dir && resolve(a.kinds_dir) });
+  return a.lang as 'en' | 'ja' | undefined;
 }
 
 const report = ({ pdf: _p, svg: _s, ...r }: Result) => r;
@@ -105,13 +109,13 @@ const report = ({ pdf: _p, svg: _s, ...r }: Result) => r;
 async function call(name: string, a: Args): Promise<{ content: Content[]; isError?: boolean }> {
   if (name === 'bizdoc_kinds') {
     const kinds = await loadKinds(a.kinds_dir && resolve(a.kinds_dir));
-    return { content: [text({ kinds: [...kinds.values()].map((k) => ({ name: k.name, title: k.title })), layouts: listLayouts() })] };
+    return { content: [text({ kinds: [...kinds.values()].map((k) => ({ name: k.name, title: pick(k.title, lang(a)) })), layouts: listLayouts() })] };
   }
   if (name === 'bizdoc_schema') {
     const kinds = await loadKinds(a.kinds_dir && resolve(a.kinds_dir));
     const schema = a.kind === 'layout' ? layoutSchema : kinds.get(a.kind)?.schema;
     if (!schema) throw new Error(`unknown kind: ${a.kind}. Available: ${[...kinds.keys()].join(', ')}, layout`);
-    return { content: [text(z.toJSONSchema(schema, { io: 'input' }))] };
+    return { content: [text(jsonSchema(schema, lang(a)))] };
   }
   if (name === 'bizdoc_lint') {
     const r = await typeset(a);

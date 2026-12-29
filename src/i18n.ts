@@ -27,3 +27,25 @@ export function withLang<T>(lang: Lang | undefined, fn: () => T): T {
     current = prev;
   }
 }
+
+const SEP = '\u001f';
+
+/**
+ * A text in both languages, for places that are written once and read later
+ * (schema descriptions, a kind's title). Resolve it with pick().
+ */
+export const D = (ja: string, en: string): string => ja + SEP + en;
+
+/** Resolve a D() text. Plain strings pass through. */
+export function pick(text: string, lang: Lang = current): string {
+  const i = text.indexOf(SEP);
+  return i < 0 ? text : lang === 'en' ? text.slice(i + 1) : text.slice(0, i);
+}
+
+/** Resolve every D() text inside a JSON value (e.g. a JSON Schema). */
+export function localize<T>(value: T, lang: Lang = current): T {
+  if (typeof value === 'string') return pick(value, lang) as T;
+  if (Array.isArray(value)) return value.map((v) => localize(v, lang)) as T;
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, localize(v, lang)])) as T;
+  return value;
+}

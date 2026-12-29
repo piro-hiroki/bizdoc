@@ -1,39 +1,39 @@
 // 請求書・領収書・見積書などが共有する「取引の書類」の項目と計算。
-import { L } from '../i18n.ts';
+import { L, D } from '../i18n.ts';
 import { z } from 'zod';
 import type { Issue } from '../types.ts';
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD');
 
 export const commerceShape = {
-  number: z.string().describe('書類番号'),
-  issued: date.describe('発行日'),
-  delivered: date.optional().describe('取引年月日（納品・役務提供の日）'),
-  subject: z.string().optional().describe('件名'),
+  number: z.string().describe(D('書類番号', 'Document number')),
+  issued: date.describe(D('発行日', 'Issue date')),
+  delivered: date.optional().describe(D('取引年月日（納品・役務提供の日）', 'Transaction date (when the goods were delivered or the service was provided)')),
+  subject: z.string().optional().describe(D('件名', 'Subject')),
   to: z.strictObject({
     name: z.string(),
-    honorific: z.string().default('御中').describe('御中 / 様'),
+    honorific: z.string().default('御中').describe(D('御中 / 様', 'Honorific after the name: 御中 (organisations) or 様 (people)')),
   }),
   issuer: z.strictObject({
     name: z.string(),
-    registration_number: z.string().optional().describe('適格請求書発行事業者の登録番号（T + 数字13桁）'),
+    registration_number: z.string().optional().describe(D('適格請求書発行事業者の登録番号（T + 数字13桁）', 'Qualified-invoice issuer registration number (T followed by 13 digits)')),
     postal: z.string().optional(),
     address: z.string().optional(),
     tel: z.string().optional(),
     email: z.string().optional(),
-    logo: z.string().optional().describe('ロゴ画像のパス（このファイルからの相対）'),
-    stamp: z.string().optional().describe('印影画像のパス（透過 PNG か SVG）'),
+    logo: z.string().optional().describe(D('ロゴ画像のパス（このファイルからの相対）', 'Path to the logo image, relative to this file')),
+    stamp: z.string().optional().describe(D('印影画像のパス（透過 PNG か SVG）', 'Path to the seal image (transparent PNG or SVG)')),
   }),
   items: z.array(z.strictObject({
     name: z.string(),
     date: date.optional(),
     qty: z.number().default(1),
-    unit: z.string().optional().describe('式 / 時間 / 個 など'),
+    unit: z.string().optional().describe(D('式 / 時間 / 個 など', 'Unit label, e.g. 式 (lot), 時間 (hours), 個 (pieces)')),
     unit_price: z.number().int(),
-    tax: z.union([z.literal(10), z.literal(8), z.literal(0)]).default(10).describe('税率 %。8 は軽減税率'),
+    tax: z.union([z.literal(10), z.literal(8), z.literal(0)]).default(10).describe(D('税率 %。8 は軽減税率', 'Tax rate in %. 8 is the reduced rate')),
   })).min(1),
-  tax_mode: z.enum(['exclusive', 'inclusive']).default('exclusive').describe('単価が税抜か税込か'),
-  rounding: z.enum(['floor', 'round', 'ceil']).default('floor').describe('消費税の端数処理'),
+  tax_mode: z.enum(['exclusive', 'inclusive']).default('exclusive').describe(D('単価が税抜か税込か', 'Whether unit prices exclude or include tax')),
+  rounding: z.enum(['floor', 'round', 'ceil']).default('floor').describe(D('消費税の端数処理', 'How consumption tax is rounded')),
   notes: z.string().optional(),
 };
 
