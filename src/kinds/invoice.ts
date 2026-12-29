@@ -21,7 +21,8 @@ export const invoice: Kind = {
     title: '請求書',
     greeting: '下記の通りご請求申し上げます。',
     amount_label: 'ご請求金額（税込）',
-    meta: metaRows([['件名', d.subject], ['お支払期限', d.due && formatDate(d.due)]]),
+    // 取引年月日は適格請求書の記載事項なので、書いてあれば必ず紙面に出す
+    meta: metaRows([['件名', d.subject], ['取引日', d.delivered && formatDate(d.delivered)], ['お支払期限', d.due && formatDate(d.due)]]),
     ...computeCommerce(d),
   }),
   lint: (d) => {

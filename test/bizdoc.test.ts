@@ -211,3 +211,12 @@ test('項目説明と型の表示名: 言語で切り替わり、区切り文字
   assert.ok(!/[\u3040-\u30ff\u4e00-\u9fff]/.test(layoutEn), '配置の説明に日本語が残っている');
   for (const text of [en, ja, layoutEn]) assert.ok(!text.includes('\\u001f') && !text.includes('\u001f'));
 });
+
+test('請求書: 取引年月日（delivered）は紙面に出る', async () => {
+  const { builtinKinds } = await import('../src/index.ts');
+  const invoice = builtinKinds.find((k) => k.name === 'invoice')!;
+  const base = { type: 'invoice', number: '1', issued: '2026-12-29', to: { name: 'A' }, issuer: { name: 'B' }, items: [{ name: 'x', qty: 1, unit_price: 100 }] };
+  const meta = (d: object) => (invoice.compute!(invoice.schema.parse(d)) as { meta: { label: string; value: string }[] }).meta;
+  assert.deepEqual(meta({ ...base, delivered: '2026-12-25' }).map((r) => [r.label, r.value]), [['取引日', '2026年12月25日']]);
+  assert.deepEqual(meta(base), []);
+});
