@@ -6,6 +6,7 @@ description: Create business documents (invoices, receipts, estimates, delivery 
 # Making documents with bizdoc
 
 The command is `node <bizdoc>/src/cli.ts`. Always pass `--json` and read the result.
+If the `bizdoc_*` MCP tools are available, use them instead: the steps are the same (`bizdoc_schema`, `bizdoc_lint`, `bizdoc_preview`, `bizdoc_build`).
 
 ## Make one document
 

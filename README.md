@@ -17,7 +17,7 @@ All company names, numbers and seals are fictional.
 - **Typed in code.** A layout is a function of your data, so typos are compile errors.
 - **PDF, PNG or SVG.** One command, any of the three.
 - **Runs in the browser.** The same core compiles to a static page, and the document is typeset there.
-- **Usable by AI agents.** JSON Schema in, structured issues and measured element boxes out.
+- **Usable by AI assistants, self-hosted.** A CLI with JSON output and a local MCP server. No service to sign up for.
 
 Typesetting is done by [Typst](https://typst.app/), embedded — nothing else to install.
 
@@ -201,7 +201,35 @@ so the document is typeset in the browser, not on a server. The font (Noto Sans 
 To embed it, `bizdoc/web` exports `build({ data, layout }, options)`, which returns the SVG, the issues,
 the measured boxes, and functions that produce the PDF (`pdf()`) and per-page PNGs (`pngs({ dpi, transparent })`).
 
-## For AI agents
+## For AI assistants
+
+There is no hosted bizdoc service. An assistant uses it on **your** machine, in one of two ways.
+
+**Any assistant that can run commands** uses the CLI: `schema`, `lint --json`, `preview`, `build`.
+
+**Any assistant that speaks MCP** starts the built-in server, which talks over stdio and stays on your machine:
+
+```json
+{
+  "mcpServers": {
+    "bizdoc": { "command": "node", "args": ["/path/to/bizdoc/src/cli.ts", "mcp"] }
+  }
+}
+```
+
+| Tool | What it does |
+|---|---|
+| `bizdoc_kinds` | List document kinds and layouts |
+| `bizdoc_schema` | JSON Schema of a kind's data, or of layouts |
+| `bizdoc_lint` | Check data; returns issues and measured boxes |
+| `bizdoc_preview` | Return the pages as images for the assistant to look at |
+| `bizdoc_build` | Write a PDF, PNG or SVG to disk |
+
+Data is passed inline (an object or a YAML string), so the assistant does not have to create a file first.
+Documents are typeset locally and written only where `out` says; your data is not sent anywhere.
+
+What the CLI gives an agent:
+
 
 - `schema <kind>` tells an agent exactly what to write.
 - `lint --json` returns issues as `{ level, path, message, hint }`, so the agent can fix and retry.

@@ -132,3 +132,45 @@ test('PNG: dpi で大きさが決まり、透明にもできる。SVG はペー�
   assert.equal(svgs.length, r.pages);
   assert.match(svgs[1], /viewBox="0 841\.8\d* 595\.2\d* 841\.8\d*"/);
 });
+
+test('MCP サーバー: 手元で起動して、一覧・検査・プレビュー・書き出しができる', async () => {
+  const { spawn } = await import('node:child_process');
+  const { mkdtempSync, existsSync, statSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const dir = mkdtempSync(join(tmpdir(), 'bizdoc-mcp-'));
+  const data = {
+    type: 'invoice', number: 'T-1', issued: '2026-12-29', due: '2027-01-31', delivered: '2026-12-25',
+    to: { name: 'Sample Trading Co.' },
+    issuer: { name: 'Mihon Tech LLC', registration_number: 'T1234567890123', stamp: 'assets/stamp.svg' },
+    items: [{ name: 'Development', qty: 1, unit: '式', unit_price: 100000 }],
+    bank: 'Sample Bank 1234567',
+  };
+  const callTool = (id: number, name: string, args: object) => ({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } });
+  const messages = [
+    { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '0' } } },
+    { jsonrpc: '2.0', method: 'notifications/initialized' },
+    { jsonrpc: '2.0', id: 2, method: 'tools/list' },
+    callTool(3, 'bizdoc_lint', { data: { ...data, totl: 1 }, base_dir: 'examples' }),
+    callTool(4, 'bizdoc_preview', { data: JSON.stringify(data), base_dir: 'examples' }),
+    callTool(5, 'bizdoc_build', { data, base_dir: 'examples', out: join(dir, 'a.pdf') }),
+    callTool(6, 'bizdoc_build', { data, base_dir: 'examples', out: join(dir, 'b.png'), dpi: 72 }),
+  ];
+  const child = spawn(process.execPath, ['src/cli.ts', 'mcp'], { stdio: ['pipe', 'pipe', 'inherit'] });
+  let out = '';
+  child.stdout.on('data', (c) => (out += c));
+  child.stdin.end(messages.map((m) => JSON.stringify(m)).join('\n') + '\n');
+  const code: number = await new Promise((ok) => child.on('close', ok));
+  assert.equal(code, 0);
+  const res = new Map(out.trim().split('\n').map((l) => JSON.parse(l)).map((m) => [m.id, m.result]));
+  assert.equal(res.size, 6); // 通知には返事をしない
+  assert.equal(res.get(1).protocolVersion, '2025-06-18');
+  assert.equal(res.get(1).serverInfo.name, 'bizdoc');
+  assert.deepEqual(res.get(2).tools.map((t: { name: string }) => t.name), ['bizdoc_kinds', 'bizdoc_schema', 'bizdoc_lint', 'bizdoc_preview', 'bizdoc_build']);
+  assert.equal(res.get(3).isError, true);
+  assert.match(res.get(3).content[0].text, /totl/);
+  assert.equal(res.get(4).content[1].type, 'image');
+  assert.equal(Buffer.from(res.get(4).content[1].data, 'base64').subarray(1, 4).toString(), 'PNG');
+  assert.ok(existsSync(join(dir, 'a.pdf')) && statSync(join(dir, 'a.pdf')).size > 1000);
+  assert.deepEqual(JSON.parse(res.get(6).content[0].text).outputs, [join(dir, 'b.png')]);
+});

@@ -17,6 +17,7 @@ const HELP = `bizdoc — 帳票（請求書・領収書など）をテキスト�
   bizdoc schema <型|layout>    データ（または配置ファイル）の JSON Schema を出す
   bizdoc kinds                 使える型の一覧
   bizdoc layouts               組み込みの配置（デザイン）の一覧
+  bizdoc mcp                   AI クライアント向けの MCP サーバーを手元で起動する（stdio）
 
 オプション:
   -o, --out <file>     出力先（既定: out/<データ名>.pdf）。.png / .svg なら、その形式で出す
@@ -57,6 +58,11 @@ function printIssues(issues: Issue[]) {
 async function main(): Promise<number> {
   if (o.help || !cmd) {
     console.log(HELP);
+    return 0;
+  }
+
+  if (cmd === 'mcp') {
+    await (await import('./mcp.ts')).serve();
     return 0;
   }
 
