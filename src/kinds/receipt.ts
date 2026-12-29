@@ -1,7 +1,8 @@
 import { L, D } from '../i18n.ts';
 import { z } from 'zod';
 import type { Kind } from '../types.ts';
-import { commerceShape, computeCommerce, lintCommerce, reportCommerce } from './commerce.ts';
+import { commerceShape, computeCommerce, lintCommerce, reportCommerce, metaRows } from './commerce.ts';
+import { formatDate } from '../template.ts';
 
 const schema = z.strictObject({
   type: z.literal('receipt'),
@@ -18,6 +19,10 @@ export const receipt: Kind = {
     title: '領収書',
     ...computeCommerce(d),
     proviso_text: d.proviso ?? (d.subject ? `${d.subject}として` : 'お品代として'),
+    // 請求書と共通の配置（standard など）でも組めるようにする。明細つきの領収書になる
+    greeting: '下記の金額を正に領収いたしました。',
+    amount_label: '領収金額（税込）',
+    meta: metaRows([['但し', d.proviso ?? (d.subject ? `${d.subject}として` : 'お品代として')], ['取引日', d.delivered && formatDate(d.delivered)]]),
   }),
   report: reportCommerce,
   lint: (d) => {

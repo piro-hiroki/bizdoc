@@ -62,6 +62,7 @@ const table = z.object({
   rows: z.array(z.array(z.string())).optional().describe(D('セルの文字列を直接書く（コードから組むとき用）', 'Cell strings given directly (for layouts built in code)')),
   columns: z.array(z.object({
     header: z.string().optional(),
+    when: z.string().optional().describe(D('このデータ項目が空なら、この列を出さない（例: has_item_dates）', 'Leave this column out when this data field is empty (e.g. has_item_dates)')),
     value: z.string().optional().describe(D('行の項目を {{name}} で差し込む（source を使うとき）', 'Insert fields of the row with {{name}} (when source is used)')),
     width: z.number().optional().describe(D('mm。省くと残りを分け合う', 'mm. Columns without a width share the rest')),
     align: align.optional(),

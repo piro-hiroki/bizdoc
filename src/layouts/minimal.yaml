@@ -37,6 +37,8 @@ elements:
     header_color: "#666666"
     inset: [0, 2.4]
     columns:
+      # 明細ごとに取引日（items[].date）があるときだけ出る列
+      - { header: 取引日, value: "{{date_label}}", width: 20, when: has_item_dates }
       - { header: 品目, value: "{{name}}" }
       - { header: 数量, value: "{{qty_label}}", width: 20, align: right }
       - { header: 単価, value: "{{unit_price | num}}", width: 26, align: right }

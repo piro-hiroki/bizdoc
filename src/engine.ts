@@ -42,7 +42,8 @@ function tableExpr(el: Extract<Element, { type: 'table' }>, id: string, ctx: unk
     ? L(`表 ${id}: source: ${el.source} が配列ではありません`, `Table ${id}: source: ${el.source} is not an array`)
     : L(`表 ${id}: source か rows が要ります`, `Table ${id}: needs source or rows`));
   const size = { size: el.size };
-  const cols = el.columns;
+  // 列の when: そのデータ項目が空なら列ごと出さない（rows を直接書く表では使わない）
+  const cols = el.rows ? el.columns : el.columns.filter((c) => !c.when || truthy(c.when, ...ctx));
   const cells: string[] = [];
   if (el.header !== false) {
     cells.push(`table.header(${cols.map((c) => textExpr(c.header ?? '', { ...size, weight: 'bold', color: el.header_color })).join(', ')})`);

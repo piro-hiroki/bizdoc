@@ -241,3 +241,34 @@ test('結果に金額の要点と、既定値で補った項目が載る', async
   assert.equal((stated.report as { unit_prices: string }).unit_prices, 'tax-inclusive');
   assert.ok(!('tax_mode' in (stated.defaults ?? {})));
 });
+
+test('明細ごとの取引日があれば列が出る。無ければ出ない', async () => {
+  const { runData } = await import('../src/node.ts');
+  const base = { type: 'invoice', number: '1', issued: '2026-12-29', to: { name: 'A' }, issuer: { name: 'B' } };
+  // 列が出たかどうかは、組んだ SVG に入る文字の数で見る（見出し「取引日」と日付の分だけ増える）
+  const glyphs = async (items: object[]) => {
+    const r = await runData({ ...base, delivered: '2026-12-05', items });
+    assert.equal(r.ok, true);
+    return (r.svg!.match(/<use /g) ?? []).length;
+  };
+  for (const layout of ['standard', 'classic', 'accent', 'minimal']) {
+    const dated = await runData({ ...base, items: [{ name: 'x', date: '2026-12-05', unit_price: 100 }] }, { layout });
+    assert.equal(dated.ok, true, layout);
+    assert.ok(!dated.issues.some((i) => i.path === 'delivered'), layout); // 明細に日付があれば、取引年月日の警告は出ない
+  }
+  assert.ok((await glyphs([{ name: 'x', date: '2026-12-05', unit_price: 100 }])) > (await glyphs([{ name: 'x', unit_price: 100 }])));
+});
+
+test('税率の誤りは、直し方が分かる文面で返る', async () => {
+  const { runData } = await import('../src/node.ts');
+  const r = await runData({ type: 'invoice', number: '1', issued: '2026-12-29', to: { name: 'A' }, issuer: { name: 'B' }, items: [{ name: 'x', unit_price: 100, tax: 5 }] }, { lang: 'en' });
+  assert.equal(r.ok, false);
+  assert.match(r.issues[0].message, /10, 8 or 0/);
+});
+
+test('領収書は、請求書と共通の配置でも組める', async () => {
+  for (const layout of ['standard', 'classic', 'accent', 'minimal']) {
+    const r = await run('examples/invoice.yaml', { as: 'receipt', layout });
+    assert.equal(r.ok, true, `${layout}: ${JSON.stringify(r.issues)}`);
+  }
+});

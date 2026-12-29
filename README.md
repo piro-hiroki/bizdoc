@@ -125,7 +125,7 @@ elements:
 | Elements | `text`, `image`, `line`, `rect`, `table` |
 | Insert data | `{{path}}`, with filters `{{total \| yen}}`, `{{amount \| num}}`, `{{issued \| date}}` |
 | Follow a growing table | `below: <id>` makes `y` relative to that element's bottom edge |
-| Optional parts | `when: <field>` skips the element when the field is empty |
+| Optional parts | `when: <field>` skips the element when the field is empty; on a table column it drops the column |
 | Multi-page tables | `flow: true` on a table |
 | Every page | `every_page: true` (bands, footers); `multipage_only: true`; `{{page}}` and `{{pages}}` |
 

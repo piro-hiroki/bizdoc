@@ -30,7 +30,7 @@ export const commerceShape = {
     qty: z.number().default(1).describe(D('数量（既定 1）', 'Quantity (default 1)')),
     unit: z.string().optional().describe(D('式 / 時間 / 個 など', 'Unit label, e.g. 式 (lot), 時間 (hours), 個 (pieces)')),
     unit_price: z.number().int().describe(D('単価。円の整数。tax_mode が inclusive でなければ税抜', 'Unit price in whole yen. Tax-exclusive unless tax_mode is inclusive')),
-    tax: z.union([z.literal(10), z.literal(8), z.literal(0)]).default(10).describe(D('税率 %。8 は軽減税率', 'Tax rate in %. 8 is the reduced rate')),
+    tax: z.union([z.literal(10), z.literal(8), z.literal(0)], { error: () => L('税率は 10 / 8 / 0 のどれかにする（8 は軽減税率）', 'The tax rate must be 10, 8 or 0 (8 is the reduced rate)') }).default(10).describe(D('税率 %。8 は軽減税率', 'Tax rate in %. 8 is the reduced rate')),
   })).min(1),
   tax_mode: z.enum(['exclusive', 'inclusive']).default('exclusive').describe(D('単価が税抜（exclusive・既定）か税込（inclusive）か。言われていなければ本人に確かめる', 'Whether unit prices exclude tax (exclusive, the default) or include it (inclusive). Ask the person if it was not stated')),
   rounding: z.enum(['floor', 'round', 'ceil']).default('floor').describe(D('消費税の端数処理（既定は切り捨て）。税率ごとに1回だけ行う', 'How consumption tax is rounded (default floor). Applied once per tax rate')),
@@ -49,6 +49,7 @@ export function computeCommerce(d: Commerce) {
     amount: Math.round(it.qty * it.unit_price),
     qty_label: `${it.qty.toLocaleString('ja-JP')}${it.unit ?? ''}`,
     tax_label: it.tax === 8 ? '8%※' : `${it.tax}%`,
+    date_label: it.date ? `${Number(it.date.slice(5, 7))}/${Number(it.date.slice(8, 10))}` : '',
   }));
   const round = ROUND[d.rounding];
   const taxes = [10, 8, 0]
@@ -56,7 +57,7 @@ export function computeCommerce(d: Commerce) {
       const sum = lines.filter((l) => l.tax === rate).reduce((a, l) => a + l.amount, 0);
       const tax = d.tax_mode === 'exclusive' ? round((sum * rate) / 100) : round((sum * rate) / (100 + rate));
       const base = d.tax_mode === 'exclusive' ? sum : sum - tax;
-      return { rate, label: rate === 8 ? '8%対象（軽減税率）' : `${rate}%対象`, base, tax, used: lines.some((l) => l.tax === rate) };
+      return { rate, label: rate === 8 ? '8%対象（軽減税率）' : `${rate}%対象`, base, taxable: base, tax, used: lines.some((l) => l.tax === rate) };
     })
     .filter((t) => t.used);
   const subtotal = taxes.reduce((a, t) => a + t.base, 0);
@@ -69,6 +70,7 @@ export function computeCommerce(d: Commerce) {
     tax_total,
     total,
     has_reduced: lines.some((l) => l.tax === 8),
+    has_item_dates: lines.some((l) => l.date),
     summary: [
       { label: '小計（税抜）', amount: subtotal },
       { label: '消費税', amount: tax_total },
