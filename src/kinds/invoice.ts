@@ -1,9 +1,10 @@
+import { L } from '../i18n.ts';
 import { z } from 'zod';
 import type { Kind } from '../types.ts';
 import { commerceShape, computeCommerce, lintCommerce, metaRows } from './commerce.ts';
 import { formatDate } from '../template.ts';
 
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD で書く');
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD');
 const standard = 'standard';
 
 export const invoice: Kind = {
@@ -26,10 +27,10 @@ export const invoice: Kind = {
   lint: (d) => {
     const issues = lintCommerce(d);
     if (d.due && d.due < d.issued) {
-      issues.push({ level: 'error', path: 'due', message: '支払期限が発行日より前です', hint: 'due を issued 以降の日付にする' });
+      issues.push({ level: 'error', path: 'due', message: L('支払期限が発行日より前です', 'The due date is before the issue date'), hint: L('due を issued 以降の日付にする', 'Set due to a date on or after issued') });
     }
     if (!d.bank) {
-      issues.push({ level: 'warning', path: 'bank', message: '振込先がありません', hint: 'bank: に銀行名・支店・口座種別・番号・名義を書く' });
+      issues.push({ level: 'warning', path: 'bank', message: L('振込先がありません', 'No bank details'), hint: L('bank: に銀行名・支店・口座種別・番号・名義を書く', 'Add bank: with the bank, branch, account type, number and holder') });
     }
     return issues;
   },
@@ -55,10 +56,10 @@ export const estimate: Kind = {
   lint: (d) => {
     const issues = lintCommerce(d, false);
     if (d.valid_until && d.valid_until < d.issued) {
-      issues.push({ level: 'error', path: 'valid_until', message: '有効期限が発行日より前です', hint: 'valid_until を issued 以降の日付にする' });
+      issues.push({ level: 'error', path: 'valid_until', message: L('有効期限が発行日より前です', 'The validity date is before the issue date'), hint: L('valid_until を issued 以降の日付にする', 'Set valid_until to a date on or after issued') });
     }
     if (!d.valid_until) {
-      issues.push({ level: 'warning', path: 'valid_until', message: '有効期限がありません', hint: 'valid_until: YYYY-MM-DD を書く' });
+      issues.push({ level: 'warning', path: 'valid_until', message: L('有効期限がありません', 'No validity date'), hint: L('valid_until: YYYY-MM-DD を書く', 'Add valid_until: YYYY-MM-DD') });
     }
     return issues;
   },

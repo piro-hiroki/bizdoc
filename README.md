@@ -22,7 +22,8 @@ All company names, numbers and seals are fictional.
 Typesetting is done by [Typst](https://typst.app/), embedded — nothing else to install.
 
 > Status: prototype. The built-in documents follow Japanese conventions (qualified invoices, seals,
-> consumption tax), and CLI messages are in Japanese. The engine itself is not tied to any country.
+> consumption tax). Issues, hints and CLI output come in English or Japanese. The engine itself is not
+> tied to any country.
 
 ## Samples
 
@@ -61,6 +62,18 @@ node src/cli.ts schema invoice                               # JSON Schema of th
 | `kinds` / `layouts` | List what is available |
 
 `--json` makes every command print a machine-readable result.
+
+`--lang en` or `--lang ja` sets the language of issues, hints and CLI output. The default follows
+`BIZDOC_LANG`, then the system locale. The same option exists in code (`{ lang: 'en' }`), in the MCP tools
+(`lang`) and in `bizdoc/web`. Documents are not translated: their wording comes from the kind and the data.
+
+```
+$ node src/cli.ts lint examples/bad-invoice.yaml --lang en
+✗ error  issuer.registration_number: Malformed registration number: T12345-67890
+          → An ASCII T followed by 13 digits, no hyphens
+✗ error  due: The due date is before the issue date
+          → Set due to a date on or after issued
+```
 
 ### Output formats
 
@@ -252,7 +265,7 @@ The step-by-step procedure is in [skills/bizdoc/SKILL.md](skills/bizdoc/SKILL.md
 
 ## Not there yet
 
-- English CLI messages and non-Japanese built-in documents
+- Non-Japanese built-in documents; field descriptions in the JSON Schema are still Japanese
 - Serif fonts in the browser (the `classic` layout falls back to sans-serif there)
 - Withholding tax, shared issuer profiles
 - A published npm package

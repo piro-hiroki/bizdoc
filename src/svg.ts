@@ -16,7 +16,7 @@ export function pageSvgs(svg: string, pages: number): string[] {
 /** 用紙の幅・1ページの高さ（pt）と、ページの白い下地を外した SVG */
 export function split(svg: string, pages: number) {
   const m = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg);
-  if (!m) throw new Error('SVG の大きさが読めません');
+  if (!m) throw new Error('cannot read the size of the SVG');
   const w = Number(m[1]);
   const h = Number(m[2]) / pages;
   // 各ページの白い下地は、2ページ目以降も1ページ目の位置に描かれてしまうので外す（白は PNG にするときに塗る）

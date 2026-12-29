@@ -1,3 +1,4 @@
+import { L } from '../i18n.ts';
 import { z } from 'zod';
 import type { Kind } from '../types.ts';
 import { commerceShape, computeCommerce, lintCommerce } from './commerce.ts';
@@ -21,7 +22,7 @@ export const receipt: Kind = {
   lint: (d) => {
     const issues = lintCommerce(d);
     if (!d.proviso && !d.subject) {
-      issues.push({ level: 'warning', path: 'proviso', message: '但し書きが「お品代として」になります', hint: 'proviso: に何の代金かを書く' });
+      issues.push({ level: 'warning', path: 'proviso', message: L('但し書きが「お品代として」になります', 'The proviso falls back to the generic 「お品代として」'), hint: L('proviso: に何の代金かを書く', 'Set proviso: to what the payment was for') });
     }
     return issues;
   },

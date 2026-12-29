@@ -174,3 +174,24 @@ test('MCP サーバー: 手元で起動して、一覧・検査・プレビュ�
   assert.ok(existsSync(join(dir, 'a.pdf')) && statSync(join(dir, 'a.pdf')).size > 1000);
   assert.deepEqual(JSON.parse(res.get(6).content[0].text).outputs, [join(dir, 'b.png')]);
 });
+
+test('指摘の言語: lang で英語と日本語を切り替えられる（直し方も）', async () => {
+  const en = await run('examples/bad-invoice.yaml', { lang: 'en' });
+  const ja = await run('examples/bad-invoice.yaml', { lang: 'ja' });
+  assert.equal(en.issues.length, ja.issues.length);
+  assert.ok(en.issues.length > 0);
+  const han = /[\u3040-\u30ff\u4e00-\u9fff]/;
+  for (const i of en.issues) assert.ok(!han.test(i.message + (i.hint ?? '')), `英語のはず: ${i.message} / ${i.hint}`);
+  assert.ok(ja.issues.some((i) => han.test(i.message)));
+  // 型の検査（zod）の文面も切り替わる
+  const { runData } = await import('../src/node.ts');
+  const typoEn = await runData({ type: 'invoice', totl: 1 }, { lang: 'en' });
+  const typoJa = await runData({ type: 'invoice', totl: 1 }, { lang: 'ja' });
+  assert.ok(typoEn.issues.every((i) => !han.test(i.message)), JSON.stringify(typoEn.issues));
+  assert.ok(typoJa.issues.some((i) => han.test(i.message)));
+  // はみ出しの警告と、配置の間違い
+  const off = await runData({ layout: { elements: [{ type: 'text', at: [205, 10], value: 'a long line of text', id: 'far' }] } }, { lang: 'en' });
+  assert.match(off.issues[0].message, /runs off the page/);
+  const below = await runData({ layout: { elements: [{ type: 'text', at: [10, 10], value: 'x', below: 'nope' }] } }, { lang: 'en' });
+  assert.match(below.issues[0].message, /not found/);
+});

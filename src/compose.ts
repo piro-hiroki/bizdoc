@@ -1,12 +1,14 @@
 // コア。ファイルも OS も触らない（Node でもブラウザでも同じものを使う）。
 //   データ + 配置 → 検査 → 計算 → Typst のソース
 import { z } from 'zod';
+import { L, getLang, withLang } from './i18n.ts';
+import type { Lang } from './i18n.ts';
 import type { Issue, Kind } from './types.ts';
 import { layoutSchema, pageSize } from './layout.ts';
 import type { Layout } from './layout.ts';
 import { toTypst } from './engine.ts';
 
-z.config(z.locales.ja());
+const zodLocale = { ja: z.locales.ja().localeError, en: z.locales.en().localeError };
 
 /** page は 1 始まり。flow は改ページする表（高さは持たない） */
 export type Box = { id: string; type: string; page: number; x: number; y: number; w: number; h?: number; flow?: boolean };
@@ -20,6 +22,8 @@ export type ComposeInput = {
   as?: string;
   /** 型を直接渡す（defineDoc で作った書類）。データの type は見ない */
   kind?: Kind;
+  /** 指摘の言語。既定は環境から（BIZDOC_LANG / LANG / ブラウザの言語） */
+  lang?: Lang;
   grid?: boolean;
 };
 
@@ -42,25 +46,29 @@ export type Composed = {
 };
 
 const zodIssues = (err: z.ZodError, prefix = ''): Issue[] =>
-  err.issues.map((i) => ({ level: 'error' as const, path: prefix + i.path.join('.') || '(全体)', message: i.message }));
+  err.issues.map((i) => ({ level: 'error' as const, path: prefix + i.path.join('.') || L('(全体)', '(root)'), message: i.message }));
 
 export function compose(input: ComposeInput, env: Env): Composed {
+  return withLang(input.lang, () => composeIn(input, env));
+}
+
+function composeIn(input: ComposeInput, env: Env): Composed {
   const { layout: layoutInData, ...data } = input.data as Record<string, any>;
   if (input.as) data.type = input.as;
   const typeName = data.type ?? 'custom';
 
   const kind = input.kind ?? env.kinds.get(typeName);
   if (!kind) {
-    return { ok: false, issues: [{ level: 'error', path: 'type', message: `知らない型です: ${typeName}`, hint: `使える型: ${[...env.kinds.keys()].join(', ')}` }] };
+    return { ok: false, issues: [{ level: 'error', path: 'type', message: L(`知らない型です: ${typeName}`, `Unknown kind: ${typeName}`), hint: L('使える型: ', 'Available kinds: ') + [...env.kinds.keys()].join(', ') }] };
   }
 
-  let parsed = kind.schema.safeParse(data);
+  let parsed = kind.schema.safeParse(data, { error: zodLocale[getLang()] });
   // --as で読み替えたときだけ、読み替え先に無い項目（請求書の due や bank など）を落として通す
   if (!parsed.success && input.as) {
     for (const i of parsed.error.issues) {
       if (i.code === 'unrecognized_keys' && i.path.length === 0) for (const k of i.keys) delete data[k];
     }
-    parsed = kind.schema.safeParse(data);
+    parsed = kind.schema.safeParse(data, { error: zodLocale[getLang()] });
   }
   if (!parsed.success) return { ok: false, kind: kind.name, issues: zodIssues(parsed.error) };
 
@@ -74,17 +82,17 @@ export function compose(input: ComposeInput, env: Env): Composed {
 
   // 配置: 呼び出し側の指定 > データの layout: > 型の標準
   const ref = input.layout ?? layoutInData ?? kind.layout;
-  if (ref == null) return fail('layout', 'この書類には配置の指定が要ります', `データに layout: を書く。組み込みの配置: ${env.layoutNames().join(', ')}`);
+  if (ref == null) return fail('layout', L('この書類には配置の指定が要ります', 'This document needs a layout'), L('データに layout: を書く。組み込みの配置: ', 'Add layout: to the data. Built-in layouts: ') + env.layoutNames().join(', '));
   let raw: unknown;
   try {
     raw = typeof ref === 'function'
       ? literalLayout(ref(parsed.data, computed))
       : typeof ref === 'string' || ref instanceof URL ? env.loadLayout(ref) : ref;
   } catch (e) {
-    return fail('layout', `配置を作る関数が失敗しました: ${(e as Error).message}`);
+    return fail('layout', L('配置を作る関数が失敗しました: ', 'The layout function failed: ') + (e as Error).message);
   }
-  if (raw === undefined) return fail('layout', `配置が見つかりません: ${ref}`, `組み込みの配置: ${env.layoutNames().join(', ')}`);
-  const layoutParsed = layoutSchema.safeParse(raw);
+  if (raw === undefined) return fail('layout', L(`配置が見つかりません: ${ref}`, `Layout not found: ${ref}`), L('組み込みの配置: ', 'Built-in layouts: ') + env.layoutNames().join(', '));
+  const layoutParsed = layoutSchema.safeParse(raw, { error: zodLocale[getLang()] });
   if (!layoutParsed.success) return { ok: false, kind: kind.name, issues: [...issues, ...zodIssues(layoutParsed.error, 'layout:')] };
   const layout: Layout = layoutParsed.data;
 
@@ -122,8 +130,11 @@ export function checkBoxes(boxes: Box[], [W, H]: [number, number]): Issue[] {
       issues.push({
         level: 'warning',
         path: `layout:${b.id}`,
-        message: `要素 ${b.id} が用紙（${W}×${H}mm）からはみ出しています: x=${b.x} y=${b.y} 幅=${b.w} 高さ=${b.h ?? '-'}`,
-        hint: '位置をずらすか、width を付けて折り返すか、size を下げる',
+        message: L(
+          `要素 ${b.id} が用紙（${W}×${H}mm）からはみ出しています: x=${b.x} y=${b.y} 幅=${b.w} 高さ=${b.h ?? '-'}`,
+          `Element ${b.id} runs off the page (${W}×${H} mm): x=${b.x} y=${b.y} width=${b.w} height=${b.h ?? '-'}`,
+        ),
+        hint: L('位置をずらすか、width を付けて折り返すか、size を下げる', 'Move it, give it a width so it wraps, or lower its size'),
       });
     }
   }

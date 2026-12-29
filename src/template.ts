@@ -1,3 +1,4 @@
+import { L } from './i18n.ts';
 // {{path}} と {{path | filter}} を差し込む小さなテンプレート。
 
 // ページ番号は組んでみないと決まらないので、目印を差し込んでおいて Typst 側で数える
@@ -42,7 +43,7 @@ export function render(tpl: string, ...scopes: unknown[]): string {
     const text = line.replace(EXPR, (_, path: string, filter?: string) => {
       had++;
       const raw = lookup(path, ...scopes);
-      if (filter && !filters[filter]) throw new Error(`知らないフィルタです: ${filter}`);
+      if (filter && !filters[filter]) throw new Error(L(`知らないフィルタです: ${filter}`, `Unknown filter: ${filter}`));
       const str = filter ? filters[filter](raw) : raw == null ? '' : String(raw);
       if (str !== '') filled++;
       return str;

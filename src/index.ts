@@ -7,3 +7,4 @@ export { renderPngs, pageSvgs } from './png.ts';
 export type { PngOptions } from './png.ts';
 export { compose } from './compose.ts';
 export { builtinKinds } from './kinds/index.ts';
+export { getLang, setLang } from './i18n.ts';

@@ -8,6 +8,8 @@ import type { Issue, Kind, KindFactory } from './types.ts';
 import { compose, checkBoxes } from './compose.ts';
 import type { Box } from './compose.ts';
 import { builtinKinds } from './kinds/index.ts';
+import { L, withLang } from './i18n.ts';
+import type { Lang } from './i18n.ts';
 import * as defineApi from './define.ts';
 import { renderPngs, pageSvgs } from './png.ts';
 import type { PngOptions } from './png.ts';
@@ -33,6 +35,8 @@ export type Options = {
   baseDir?: string;
   /** 型を直接渡す（defineDoc で作った書類） */
   kind?: Kind;
+  /** 指摘の言語（'ja' | 'en'）。既定は環境から（BIZDOC_LANG / LANG） */
+  lang?: Lang;
 };
 
 const LAYOUT_DIR = fileURLToPath(new URL('./layouts/', import.meta.url));
@@ -45,7 +49,7 @@ export async function loadKinds(dir = resolve('kinds')): Promise<Map<string, Kin
     for (const f of readdirSync(dir).filter((f) => /\.(ts|js|mjs)$/.test(f)).sort()) {
       const mod = await import(pathToFileURL(join(dir, f)).href);
       const kind: Kind = typeof mod.default === 'function' ? (mod.default as KindFactory)(defineApi) : mod.default;
-      if (!kind?.name || !kind.schema) throw new Error(`${f}: 型の定義に name / schema が要ります`);
+      if (!kind?.name || !kind.schema) throw new Error(L(`${f}: 型の定義に name / schema が要ります`, `${f}: a kind needs name and schema`));
       kinds.set(kind.name, kind);
     }
   }
@@ -93,7 +97,7 @@ export async function runData(data: Record<string, unknown>, opts: Options = {})
 
   const composed = compose(
     // コマンドで渡した配置のパスは、データではなく作業フォルダから見る
-    { data, as: opts.as, kind: opts.kind, grid: opts.grid, layout: opts.layout && (loadLayout(opts.layout, process.cwd()) ?? opts.layout) },
+    { data, as: opts.as, kind: opts.kind, lang: opts.lang, grid: opts.grid, layout: opts.layout && (loadLayout(opts.layout, process.cwd()) ?? opts.layout) },
     { kinds, loadLayout, layoutNames: listLayouts },
   );
   const { ok, kind, issues } = composed;
@@ -103,7 +107,7 @@ export async function runData(data: Record<string, unknown>, opts: Options = {})
   for (const a of composed.assets!) {
     const found = isAbsolute(a.src) ? a.src : [dataDir, layoutDir].map((d) => resolve(d, a.src)).find(existsSync);
     if (!found || !existsSync(found)) {
-      return { ok: false, kind, issues: [...issues, { level: 'error', path: 'layout', message: `画像が見つかりません: ${a.src}`, hint: 'データのファイルか配置ファイルからの相対パスで書く' }] };
+      return { ok: false, kind, issues: [...issues, withLang(opts.lang, () => ({ level: 'error' as const, path: 'layout', message: L(`画像が見つかりません: ${a.src}`, `Image not found: ${a.src}`), hint: L('データのファイルか配置ファイルからの相対パスで書く', 'Use a path relative to the data file or the layout file') }))] };
     }
     compiler.mapShadow(resolve(a.path.slice(1)), readFileSync(found));
   }
@@ -113,11 +117,11 @@ export async function runData(data: Record<string, unknown>, opts: Options = {})
   const doc = compiled.result;
   if (!doc) {
     const diag = compiled.takeDiagnostics();
-    const messages: string[] = diag ? compiler.fetchDiagnostics(diag).map((d: any) => d.message) : ['Typst の組版に失敗しました'];
+    const messages: string[] = diag ? compiler.fetchDiagnostics(diag).map((d: any) => d.message) : [withLang(opts.lang, () => L('Typst の組版に失敗しました', 'Typst failed to typeset the document'))];
     return { ok: false, kind, issues: [...issues, ...messages.map((m) => ({ level: 'error' as const, path: 'layout', message: m }))] };
   }
 
   const boxes: Box[] = (compiler.query(doc, { selector: '<bizdoc-box>' }) as any[]).map((m) => m.value);
-  issues.push(...checkBoxes(boxes, composed.page!));
+  issues.push(...withLang(opts.lang, () => checkBoxes(boxes, composed.page!)));
   return { ok: true, kind, issues, pages: doc.numOfPages, boxes, pdf: compiler.pdf(doc), svg: compiler.plainSvg(doc) };
 }

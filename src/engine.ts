@@ -6,6 +6,7 @@
 //   流し込み … flow: true の表と、それに below でつながる要素。表は改ページし、つながる要素は表の最後に付いて動く
 import type { Layout, Element } from './layout.ts';
 import { pageSize } from './layout.ts';
+import { L } from './i18n.ts';
 import { render as renderTemplate, truthy, lookup, PAGE, PAGES } from './template.ts';
 
 const DEFAULT_FONTS = ['Hiragino Sans', 'Noto Sans CJK JP', 'Noto Sans JP', 'Yu Gothic', 'BIZ UDPGothic'];
@@ -37,7 +38,9 @@ type Render = (tpl: string, ...scopes: unknown[]) => string;
 
 function tableExpr(el: Extract<Element, { type: 'table' }>, id: string, ctx: unknown[], render: Render): string {
   const rows = el.rows ?? (el.source ? lookup(el.source, ...ctx) : undefined);
-  if (!Array.isArray(rows)) throw new Error(`表 ${id}: ${el.source ? `source: ${el.source} が配列ではありません` : 'source か rows が要ります'}`);
+  if (!Array.isArray(rows)) throw new Error(el.source
+    ? L(`表 ${id}: source: ${el.source} が配列ではありません`, `Table ${id}: source: ${el.source} is not an array`)
+    : L(`表 ${id}: source か rows が要ります`, `Table ${id}: needs source or rows`));
   const size = { size: el.size };
   const cols = el.columns;
   const cells: string[] = [];
@@ -77,15 +80,18 @@ export function toTypst(layout: Layout, data: unknown, opts: BuildOptions): stri
 
   // 置き方を決める
   const flows = els.filter((e) => e.el.type === 'table' && e.el.flow);
-  if (flows.length > 1) throw new Error(`flow: true の表は1つまでです（${flows.map((f) => f.id).join(', ')}）`);
+  if (flows.length > 1) throw new Error(L('flow: true の表は1つまでです: ', 'Only one table may have flow: true: ') + flows.map((f) => f.id).join(', '));
   const flow = flows[0];
   const [top, bottom] = flow ? layout.flow_margin : [0, 0];
   const mode = new Map<string, Mode>();
   for (const { el, id } of els) {
     if (el.below && !mode.has(el.below) && el.below !== flow?.id) {
-      throw new Error(`要素 ${id}: below: ${el.below} が見つかりません（それより前に id: ${el.below} の要素が必要です）`);
+      throw new Error(L(
+        `要素 ${id}: below: ${el.below} が見つかりません（それより前に id: ${el.below} の要素が必要です）`,
+        `Element ${id}: below: ${el.below} not found (an element with id: ${el.below} must come before it)`,
+      ));
     }
-    if (el.every_page && el.below) throw new Error(`要素 ${id}: every_page と below は併用できません`);
+    if (el.every_page && el.below) throw new Error(L(`要素 ${id}: every_page と below は併用できません`, `Element ${id}: every_page and below cannot be combined`));
     if (el === flow?.el) continue;
     const after = el.below !== undefined && (el.below === flow?.id || mode.get(el.below) === 'after');
     mode.set(id, el.every_page ? 'every' : after ? 'after' : 'fixed');

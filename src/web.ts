@@ -8,6 +8,8 @@ import { compose, checkBoxes } from './compose.ts';
 import type { Box } from './compose.ts';
 import { builtinKinds } from './kinds/index.ts';
 import { pageSvgs, split } from './svg.ts';
+import { L, withLang } from './i18n.ts';
+import type { Lang } from './i18n.ts';
 
 export type { Issue, Box };
 export { parseYaml };
@@ -53,7 +55,7 @@ function init(o: WebOptions) {
 const basename = (p: string) => p.split('/').pop()!;
 
 export async function build(
-  input: { data: string; layout?: string; as?: string; grid?: boolean },
+  input: { data: string; layout?: string; as?: string; grid?: boolean; lang?: Lang },
   o: WebOptions,
 ): Promise<WebResult> {
   let data: any;
@@ -65,14 +67,14 @@ export async function build(
     return { ok: false, issues: [{ level: 'error', path: 'YAML', message: (e as Error).message }] };
   }
   if (typeof data !== 'object' || Array.isArray(data)) {
-    return { ok: false, issues: [{ level: 'error', path: 'YAML', message: 'データは「項目: 値」の形で書きます' }] };
+    return { ok: false, issues: [{ level: 'error', path: 'YAML', message: withLang(input.lang, () => L('データは「項目: 値」の形で書きます', 'The data must be a mapping of keys to values')) }] };
   }
   // ブラウザにはファイルが無いので、パスで書かれた配置は、編集中の配置で置き換える
   if (layout !== undefined) delete data.layout;
 
   const kinds = new Map((o.kinds ?? builtinKinds).map((k) => [k.name, k]));
   const composed = compose(
-    { data, layout, as: input.as, grid: input.grid },
+    { data, layout, as: input.as, grid: input.grid, lang: input.lang },
     {
       kinds,
       loadLayout: (ref) => (typeof ref === 'string' && o.layouts[ref] ? parseYaml(o.layouts[ref]) : undefined),
@@ -87,7 +89,7 @@ export async function build(
   for (const a of composed.assets!) {
     const bytes = o.assets[a.src] ?? Object.entries(o.assets).find(([k]) => basename(k) === basename(a.src))?.[1];
     if (!bytes) {
-      return { ok: false, kind, issues: [...issues, { level: 'error', path: 'layout', message: `画像が見つかりません: ${a.src}`, hint: '「画像を追加」で読み込み、そのファイル名を書く' }] };
+      return { ok: false, kind, issues: [...issues, withLang(input.lang, () => ({ level: 'error' as const, path: 'layout', message: L(`画像が見つかりません: ${a.src}`, `Image not found: ${a.src}`), hint: L('「画像を追加」で読み込み、そのファイル名を書く', 'Add the image to `assets` and refer to it by that file name') }))] };
     }
     await $typst.mapShadow(a.path, bytes);
   }
@@ -107,7 +109,7 @@ export async function build(
       return { ok: false, kind, issues: [...issues, ...res.errors.map((m) => ({ level: 'error' as const, path: 'layout', message: m }))] };
     }
     const svg = await $typst.svg({ mainFilePath });
-    issues.push(...checkBoxes(res.boxes!, page!));
+    issues.push(...withLang(input.lang, () => checkBoxes(res.boxes!, page!)));
     const pages = Math.max(1, ...res.boxes.map((b: Box) => b.page), Math.round(svgHeight(svg) / ((page[1] / 25.4) * 72)));
     return {
       ok: true, kind, issues, boxes: res.boxes, page, svg, pages,

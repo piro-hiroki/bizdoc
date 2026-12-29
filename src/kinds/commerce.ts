@@ -1,8 +1,9 @@
 // 請求書・領収書・見積書などが共有する「取引の書類」の項目と計算。
+import { L } from '../i18n.ts';
 import { z } from 'zod';
 import type { Issue } from '../types.ts';
 
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD で書く');
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD');
 
 export const commerceShape = {
   number: z.string().describe('書類番号'),
@@ -84,32 +85,32 @@ export function lintCommerce(d: Commerce, asInvoice = true): Issue[] {
     issues.push({
       level: 'warning',
       path: 'issuer.registration_number',
-      message: '登録番号がありません。適格請求書（インボイス）として渡す書類には発行者の登録番号が要ります',
-      hint: 'issuer.registration_number に T + 数字13桁 を書く。免税事業者なら無視してよい',
+      message: L('登録番号がありません。適格請求書（インボイス）として渡す書類には発行者の登録番号が要ります', 'No registration number. A document issued as a qualified invoice needs the issuer\'s registration number'),
+      hint: L('issuer.registration_number に T + 数字13桁 を書く。免税事業者なら無視してよい', 'Set issuer.registration_number to T followed by 13 digits. Ignore this if the issuer is a tax-exempt business'),
     });
   } else if (reg && !/^T\d{13}$/.test(reg)) {
     issues.push({
       level: 'error',
       path: 'issuer.registration_number',
-      message: `登録番号の形式が違います: ${reg}`,
-      hint: '半角の T に続けて数字13桁（ハイフン無し）',
+      message: L(`登録番号の形式が違います: ${reg}`, `Malformed registration number: ${reg}`),
+      hint: L('半角の T に続けて数字13桁（ハイフン無し）', 'An ASCII T followed by 13 digits, no hyphens'),
     });
   }
   if (asInvoice && !d.delivered && !d.items.some((i) => i.date)) {
     issues.push({
       level: 'warning',
       path: 'delivered',
-      message: '取引年月日がありません（発行日とは別の項目です）',
-      hint: 'delivered: YYYY-MM-DD か、明細ごとの date を書く',
+      message: L('取引年月日がありません（発行日とは別の項目です）', 'No transaction date (this is separate from the issue date)'),
+      hint: L('delivered: YYYY-MM-DD か、明細ごとの date を書く', 'Add delivered: YYYY-MM-DD, or a date on each item'),
     });
   }
   d.items.forEach((it, i) => {
-    if (it.unit_price < 0 && !/値引|割引|返金|相殺/.test(it.name)) {
+    if (it.unit_price < 0 && !/値引|割引|返金|相殺|discount|refund|credit/i.test(it.name)) {
       issues.push({
         level: 'warning',
         path: `items.${i}.unit_price`,
-        message: `単価がマイナスです: ${it.name}`,
-        hint: '値引きなら品目名に「値引き」と書く',
+        message: L(`単価がマイナスです: ${it.name}`, `Negative unit price: ${it.name}`),
+        hint: L('値引きなら品目名に「値引き」と書く', 'If it is a discount, say so in the item name (値引き / discount)'),
       });
     }
   });

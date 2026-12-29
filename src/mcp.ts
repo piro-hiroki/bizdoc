@@ -13,6 +13,7 @@ import { runData, loadKinds, listLayouts } from './node.ts';
 import type { Result } from './node.ts';
 import { renderPngs, pageSvgs } from './png.ts';
 import { layoutSchema } from './layout.ts';
+import { isLang } from './i18n.ts';
 
 const VERSION: string = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
@@ -27,7 +28,7 @@ Workflow:
 5. bizdoc_preview: look at the page images and check for overlaps and blanks.
 6. bizdoc_build: write the file.
 
-Issue messages are currently in Japanese. A passing lint means the form is valid, not that the document is legally or fiscally correct.`;
+Issues come in English or Japanese: pass lang ("en" or "ja"); the default follows the machine's locale. A passing lint means the form is valid, not that the document is legally or fiscally correct.`;
 
 const docInput = {
   data: {
@@ -37,6 +38,7 @@ const docInput = {
   as: { type: 'string', description: 'Optional. Read the data as another kind, e.g. "receipt" to make a receipt from invoice data.' },
   base_dir: { type: 'string', description: 'Optional. Folder that relative image paths (logo, stamp) and layout files are resolved from. Default: the server\'s working directory.' },
   kinds_dir: { type: 'string', description: 'Optional. Folder with user-defined kinds (*.ts). Default: ./kinds' },
+  lang: { type: 'string', enum: ['en', 'ja'], description: 'Optional. Language of the issues and hints. Default: the machine\'s locale (BIZDOC_LANG or LANG).' },
 } as const;
 
 const TOOLS = [
@@ -94,7 +96,8 @@ function typeset(a: Args, grid = false): Promise<Result> {
   let data = a.data;
   if (typeof data === 'string') data = parseYaml(data);
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('data must be an object, or a YAML/JSON string of one');
-  return runData(data, { layout: a.layout, as: a.as, grid, baseDir: a.base_dir, kindsDir: a.kinds_dir && resolve(a.kinds_dir) });
+  if (a.lang !== undefined && !isLang(a.lang)) throw new Error('lang must be "en" or "ja"');
+  return runData(data, { layout: a.layout, as: a.as, lang: a.lang, grid, baseDir: a.base_dir, kindsDir: a.kinds_dir && resolve(a.kinds_dir) });
 }
 
 const report = ({ pdf: _p, svg: _s, ...r }: Result) => r;
